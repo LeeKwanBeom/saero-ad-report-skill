@@ -18,6 +18,63 @@ propose 창 2026-12-10~2026-12-10 · 등록 미룸(사용자): 아니오
 
 ---
 
+## 개선 U1 구현 기록(하루예산 아는 데까지, 2026-12-11) · 브랜치 `fix-20261211-budget-known`
+
+**이 절은 운영 회차 절이 아니다** — main 에 병합할 때 가장 최근 "## 갱신 회차" 절 아래로 옮긴다(아래 기준선 절과 같은 규칙). 기준 `64d7fc1` · Opus 5.5 xhigh(울트라 끔) · 에이전트 0 · 외부 쓰기 0(네이버 API 0 · 배포 0 · deploy dry-run 0 · main push 0 · 운영 폴더 쓰기 0 — 읽기는 `work/` 사본 복사뿐). 지시문 `D:\saero\saero-ad-report_하루예산아는데까지U1_작업지시_2026-12-11.md`(저장소 밖) · 목업 `D:\saero\saero-ad-report_U1_목업_2026-12-11.html`(저장소 밖).
+
+**목업 승인**(부모 채팅 · 2026-12-11) 사용자 답 원문 "승인, 권장대로" — 세 가지 모두 권장안:
+① 빈 날 문구 'M/D 멈춤은 확인 못 함'
+② 보조 줄에도 'M/D까지' 붙임
+③ 접기 summary 의 범위 괄호 자리에 '(M/D까지)'
+
+**바꾼 것**(안 2-가 그대로 · 판 L 그대로 — 표지 · CSS · 접기 수 · layout_id 불변, 판 올림 없음)
+- `scripts/compute.py` budget_stops: 기록 구간 끝(ce)이 집계 끝날보다 **꼭 하루** 이르면 끝 := ce 하나로 다섯 자리(기간 안 줄 상한 · 자정 직후 줄 ce+1 의 00:00~00:09 · 최근 7일 창 ce−6~ce · 일수 시작~ce · validate 24b 의 같은 넷)를 셈. 멈춤 새 키 `빈날`(= 집계 끝날 · 수집 된 날은 None) · `끝` = ce · `[주의] 하루예산 카드 — 멈춤은 기록 구간 끝 M/D 까지 셈 · M/D 멈춤은 확인 못 함(…)` 한 줄. 이틀 이상 빔 · 하루 빔인데 원장 사본에 ce 뒤 날짜의 하루예산 변경(사람) 줄 있음 = 지금처럼 '없음'(뒤 경우 사유 끝 "· 그 뒤 하루예산 변경 줄 있음"). 끝 줄 출력에 `M/D까지 · M/D 확인 못 함` 덧붙임.
+- `scripts/apply.py` budget_texts: `빈날` 이 있으면 값 `… · M/D까지 최근 7일 N번 멈춤` · 보조 줄 `… · M/D까지 멈춤 N번` · summary `M/D 뒤 N일 중 N번 멈춤(M/D까지) · M/D 멈춤은 확인 못 함 펼치기`(0번이면 `… 중 멈춤 0번(M/D까지) · …`) · 목록 그대로. `빈날` None 이면 글 바이트 그대로.
+- `scripts/validate.py` 24b(독립 재셈 — compute 와 공유 0): 원장 csv 를 직접 읽어 같은 조건(꼭 하루 · ce 뒤 하루예산 변경 줄 없음 — 변경 판정도 `변경 전`/`변경 후` 의 하루예산 칸 비교로 따로)과 같은 다섯 자리를 따로 세어 글 바이트 대조. 덧붙임 정보에 `· M/D까지(M/D 빔)`.
+- `scripts/compare.py` _sb: 값 · 보조 줄의 'M/D까지' 를 compute `끝` 과, summary 의 '(M/D까지) · M/D' 를 `끝` · `빈날` 과 대조(옛 꼴 summary 면 `빈날` None 이어야 같음). 항목 수 그대로(107) · 항목 이름 셋에 "아는 끝 M/D까지" 말을 더함(머리 "하루예산 카드 값/보조 줄/summary" 그대로).
+- `tests/test_apply.py`: test_unknown_stops 를 이틀 빔으로 옮김(글도 옛 '확인 못 함' 꼴) · ComputeBudget 에 하루 빔 새 시험 셋(test_known_upto_one_day_gap — 가짜 원장 가장자리 셋: (가) 집계 끝날 부분일 줄 안 셈 · 그날 00:05 줄은 ce 밤 몫 (나) ce−6 줄 최근 7일 안 (다) ce−7 줄 밖 · test_known_upto_change_after_ce — 하루예산 변경 줄이면 없음, On/Off 만 바꾼 줄은 ok 그대로 · test_known_upto_back_next_day — 다음 날 받으면 옛 꼴) · validate_agrees 에 날짜 변조 5(모두 FAIL) · ApplyLayoutL.test_values_l 에 아는 데까지 글 · 0번 꼴 · `빈날` None = 옛 글.
+- `tests/mutation_test.py`: budget_date_muts — 아는 데까지 꼴이면 날짜 변조 넷(값 · 보조 줄 · summary '(M/D까지)' 하루 앞 · 'M/D 멈춤은 확인 못 함' 하루 앞), 보통 꼴이면 값에 '1/1까지 ' 끼움 하나 → validate "하루예산 카드 =" · compare 실험 둘 다. compare 실험 "보조 줄 멈춘 수 +1" 정규식이 'M/D까지 멈춤 N번' 꼴도 찾게(리허설에서 [SKIP] 로 드러나 고침).
+- `tests/chart_check.py` bud_ok: `빈날` 이 있으면 화면 글에 끝 · 빈 날이 그대로 있어야 PASS.
+- `references/report-structure.md` 하루예산 카드 "아는 데까지" 항목 · '확인 못 함' 조건(이틀 이상 · 하루 이른데 그 뒤 변경 줄) · 키 `빈날` / `references/code-tab.md` 4절 ⓐ 질문 목록 한 줄 + ⓑ 표 새 행(㉢).
+
+**임의 결정**
+- ㉢ 첫 실패 날 보류 자리 = 운영 스크립트 동작은 그대로 두고 문서로: compute `[주의]` 줄(위) + code-tab 4절 ⓑ 새 행 + ⓐ 남은 질문 목록. 첫 회차 판정 = 기록에 첫 배포 표시 줄(code-tab 4절 ⓑ 그 행의 grep 머리말)이 0. 그 회차는 6단계 도장 뒤 전후 비교를 보이고 질문 한 번 → "배포" 답이면 7단계(`--layout-change` 없음) · 기록 맨 앞에 표시 줄 · 보류 답이면 표시 줄을 안 써 다음 실패 날 다시 보류. 그 뒤 날은 보통대로(자동 배포). 까닭: 기존 보류 흐름(자동 배포의 "남은 질문") 재사용 · 승인 문구 · 외부 쓰기 스크립트 동작 불변 · 날짜 · 커밋에 묶지 않아 병합 날과 무관하게 "처음 나온 날"을 잡음. 이 단서는 다음 개선 회차가 지운다. 이 절에는 표시 줄 낱말을 줄 머리로 쓰지 않았다(이 브랜치 grep = 0).
+- 보류 때 보일 비교는 chart_check 가 아니라 section_compare `--sections 1 --extra top`(머리 · KPI 옛/새): 리허설 실측 — chart_check `--base` 직전 배포본은 집계 일수가 달라 FAIL 5(1280 01 · 06 PC 모양 = 기준 · 인쇄 390 01 · 06 PDF · 인쇄 1280 PC PDF = 기준)가 U1 과 무관하게 남(운영 12/11 배포본에도 같은 5).
+- ce 뒤 변경 판정 = 사람 줄 중 하루예산 값이 바뀐 줄만(On/Off 만 바꾼 줄은 셈 안 함 — compute 는 기존 `_budget_change` 재사용).
+- compare 항목 이름 셋 바꿈 · chart_check 날짜 확인 덧붙임 · mutation 보통 꼴 변조 = '1/1까지 ' 끼움.
+
+**리허설**(작업 clone `work/` — git 밖 · 운영 work 사본 md5 같음 확인)
+- 12/11 입력(변경 이력 실패 날 · 원장 기록 구간 끝 12/9 · 집계 끝 12/10): 새 compute 대 운영 `c107` 차이 = 예산.멈춤 · 주의뿐 · 멈춤 상태/끝/기록구간/플레이스/파워링크 = `c106`(플레이스 14번 · 최근 7일 3번 · 84일 · 줄 14 · 파워링크 0번) · `빈날` 12/10 · `[주의]` 한 줄 나옴(㉢ 표시). 카드 = 값 "플레이스 20,000원 · 12/9까지 최근 7일 3번 멈춤" · 보조 줄 "파워링크 30,000원(그룹마다 15,000원) · 12/9까지 멈춤 0번" · summary "9/17 뒤 84일 중 14번 멈춤(12/9까지) · 12/10 멈춤은 확인 못 함 펼치기" · 목록 14줄. 카드 밖 바이트 = 운영 배포본(0aff3140) · 결과 index = 목업 새 판 바이트 같음. precheck PASS(validate 32/32 · compare OK 107 · DIFF 0 · overflow 360/390/430 넘침 0 · narrative PASS · 도장 cdb82ca4 / 직전 122d27fc).
+- 12/10 입력(수집 된 날 · 원장 끝 12/9 = 집계 끝): 12/10 합본이 운영 work 에서 12/11 것으로 덮여 전체 precheck 는 못 하고 카드 자리만 실데이터로 — 새 compute 멈춤 = `c106`(`빈날` None) · budget_values(12/10 배포본 122d27fc) = 같은 바이트 · validate 24b PASS · `[주의]` 0(㉢ 표시 안 나옴) · 보통 꼴 날짜 변조('1/1까지 ' 끼움) 24b FAIL. 예산 값은 12/11 balance 사본(c106 = c107 한도 같음 확인)의 읽은 시각만 12/10 으로.
+- 숫자 목표: 12/11 입력 카드 빈 칸(최근 7일 · 파워링크 멈춘 수 · 목록) 3 → 0 · 페이지 '확인 못 함' 4 → 2(카드 1 — 빈 날 한 구 · 카드 밖 1 그대로).
+- 전후 비교: section_compare `work/r1211/sec_1211/compare.html`(옛 = 운영 12/11 배포본 · 새 = U1 · 머리 · KPI + 01 · 1280 · 390 · PASS) · chart_check `--base` `work/r1211/chart_1211/compare.html`(PASS 40 / FAIL 5 — 5 는 위 일수 · 인쇄 PDF, 운영본에도 같음 · 하루예산 카드 줄 10개 전부 PASS). 운영 12/11 배포본으로 같은 chart_check = FAIL 7(같은 5 + 카드 펼침 2 — 빈 목록인데 보임 True).
+
+**전체 시험**(커밋 전 한 번)
+- `tests/test_*.py`(unittest): apply 76 OK(skip 1) · balance 18 · deploy 45 · exclusions 49 · extras 21 · fetch_reports 25 · ingest 10 · leads 23 · narrative_check 7 · place 10 · validate_07 14 — 전부 OK. test_compare_sections(스크립트 꼴, r1211): 09 콜아웃 2위 동률 [MISS] 하나 — 운영 12/11 배포본에서도 같은 MISS(데이터에 2위 동률 없음 · U1 무관) · 하루예산 항목 OK.
+- mutation_test(r1211): 커버리지 32/32 · 날짜 변조 넷 validate FAIL · compare DIFF · "전부 살아 있음" · 원본 md5 같음.
+- overflow_check 360/390/430 넘침 0 · chart_check 위.
+- 한 자리 되돌림 실험(scratchpad): compute 다섯 자리 · ce 뒤 변경 무시, validate 같은 다섯 — 10/10 전부 test_apply 가 잡음.
+- 스스로 검토(막음 기준 — 조용히 틀린 숫자 · 외부 쓰기 · 데이터 손실 · 자격 증명): 막음 0. 고친 것 1(code-tab ㉢ 행 비교 도구 — 위 임의 결정 둘째).
+
+**이월**
+- chart_check 카드 펼침 판정이 '확인 못 함'(빈 목록) 상태에서 FAIL(운영 12/11 배포본 실측 — 기존 · 이틀 이상 빈 날엔 그대로).
+- chart_check `--base` 직전 배포본: 일수가 다르면 'PC 모양 = 기준' · 인쇄 PDF 셋 FAIL(기존). test_compare_sections 09 2위 동률 MISS(데이터 따라 — 기존).
+- 변경 이력 다운로드 실패 원인(위 갱신 회차 절 "다음에 볼 것" ①) — U1 은 하루 빔만 메움.
+- ce 뒤 원장에 아직 없는 시간(마지막 수집 뒤 ~ 오늘 예산 읽기)의 하루예산 변경은 못 봄 — 수집 된 날도 같은 틈(설계 2-가 그대로).
+
+**검증 회차가 볼 것**(완료 기준 줄마다)
+- ① 끝 := ce 다섯 자리 — test_apply `ComputeBudget.test_known_upto_one_day_gap`(가장자리 셋 · validate_agrees) · 리허설 12/11 값 = c106.
+- ② 이틀 이상 빔 → 지금 글 — `test_unknown_stops`.
+- ③ ce = 집계 끝날이면 카드 바이트 같음 — `ApplyLayoutL.test_values_l`(`빈날` None) · 리허설 12/10 budget_values = 122d27fc 바이트.
+- ④ ce 뒤 하루예산 변경 → '확인 못 함' — `test_known_upto_change_after_ce`.
+- ⑤ 다음 날 받으면 옛 꼴 — `test_known_upto_back_next_day`.
+- ⑥ 날짜 변조 → validate · compare FAIL — mutation_test(r1211 날짜 변조 넷) · test_apply validate_agrees 변조 5 · 리허설 12/10 보통 꼴 변조.
+- ⑦ 넘침 0 · chart_check — overflow_check · chart_check 하루예산 카드 줄.
+- ⑧ ㉢ — code-tab 4절 ⓐ · ⓑ 새 행 · compute `[주의]` 줄(12/11 입력 나옴 · 12/10 입력 안 나옴) · 이 브랜치 `audit/last-audit.md` 의 첫 배포 표시 줄 grep = 0.
+- 기록 커밋 해시는 자기 참조라 적지 않는다(재clone 대조는 부모 보고).
+
+---
+
 ## 개선 탐색 기준선(리포트 스킬 개선, 2026-12-11)
 
 ① 탐색 · 설계만(읽기 전용 · 외부 쓰기 0 · 검색광고 API 호출 0 · fetch_reports 실행 0 · 운영 폴더 쓰기 0). 전문: `D:\saero\saero-ad-report_스킬개선_탐색_2026-12-11.md`(저장소 밖). 에이전트 5(탐색 3 · 반박 검토자 2) · 하위 토큰 약 150만.
