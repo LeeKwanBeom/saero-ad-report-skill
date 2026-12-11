@@ -2,11 +2,12 @@
 """scripts/narrate.py 시험(개선 U3 — 2026-12-11).
 
 계산
-  ① 회귀 2쌍 — 운영 12/10 · 12/11 입력(compute 사본 R · 지난 회차 P) + 그 회차 META → 26자리(blocks 25 + 12-3)가 배포본 글과 바이트 같음
-     (fixtures/narr_1210.json · narr_1211.json — 배포 커밋 9c5269a · a81f3e4 의 서술 표지 안쪽)
+  ① 회귀 3쌍 — 운영 12/8 · 12/10 · 12/11 입력(compute 사본 R · 지난 회차 P) + 그 회차 META → 26자리(blocks 25 + 12-3)가 배포본 글과 바이트 같음
+     (fixtures/narr_1208.json · narr_1210.json · narr_1211.json — 배포 커밋 0e37a78 · 9c5269a · a81f3e4 의 서술 표지 안쪽)
+     12/8 = 총비용 1위 파워링크 그룹이 바뀐 날(노원산전 → 노원역) — 04-desc 끝 "비교 그룹 바뀜"(검증 회차 1 막음 1)
   ② 우회 없이 '조건 도달'(06 카드 · 12-2) · '절반 이하'(04-desc) 갈래가 나옴 · blocks 는 입력을 바꾸지 않음
 흐름
-  ③ 모르는 상태에서는 글 없이 멈춤(NarrateStop) — 카드 그룹 바뀜 · '전부 절반 이하' 깨짐 · 조건 미달(30회 이상인 날 2일 미만)
+  ③ 모르는 상태에서는 글 없이 멈춤(NarrateStop) — 카드 그룹 바뀜 · '전부 절반 이하' 깨짐(1위 그룹이 바뀐 날 포함) · 조건 미달(30회 이상인 날 2일 미만)
      (+ 11번 플레이스 행 있음 · 표지 이름이 맞지 않음 — rep_all)
   ④ narrate import 에 부작용 0 — 출력 0 · 파일 쓰기 0 · leads · place import 0
 실행: "$PY" tests/test_narrate.py
@@ -46,7 +47,7 @@ def texts(fx):
 class Regression(unittest.TestCase):
     """① 계산 — 배포본 글과 바이트 같음."""
 
-    def check(self, mmdd, md, days):
+    def check(self, mmdd, md, days, tail):
         fx = fixture(mmdd)
         T = texts(fx)
         exp = fx["expected"]
@@ -60,13 +61,32 @@ class Regression(unittest.TestCase):
         self.assertIn(f"{days}로 승격 조건에 닿아 있음", T[f"06-card-{g}"])
         self.assertTrue(T["12-2"].startswith('<span class="tag tag-mint">조건 도달</span>'))
         self.assertTrue(T["04-desc"].startswith(f"파워링크 CPC가 플레이스의 절반 이하 — {md}까지 격차 "))
+        self.assertTrue(T["04-desc"].endswith(f"배, {tail}"), T["04-desc"])
         self.assertNotIn("1/3", T["04-desc"])
 
+    def test_1208_group_changed(self):
+        # 총비용 1위 파워링크 그룹이 바뀐 날(P 노원산전 → R 노원역) — 운영 n1208 · n1021 꼴, 방향어 없이
+        fx = fixture("1208")
+        self.assertNotEqual(fx["P"]["04"]["rows"][1]["그룹"], fx["R"]["04"]["rows"][1]["그룹"])
+        self.check("1208", "12/7", "17일", "비교 그룹 바뀜")
+        self.assertEqual(texts(fx)["04-desc"], "파워링크 CPC가 플레이스의 절반 이하 — 12/7까지 격차 2.57 → 3.40배, 비교 그룹 바뀜")
+
     def test_1210(self):
-        self.check("1210", "12/9", "19일")
+        self.check("1210", "12/9", "19일", "그대로")       # 1위 노원역 그대로 · 3.39 → 3.39
 
     def test_1211(self):
-        self.check("1211", "12/10", "20일")
+        self.check("1211", "12/10", "20일", "줄어듦")      # 1위 노원역 그대로 · 3.39 → 3.37
+
+    def test_group_changed_synthetic(self):
+        # 12/11 입력에서 지난 회차 1위 그룹 이름만 바꿈 → 방향어 대신 "비교 그룹 바뀜"(그 밖 25자리는 그대로)
+        fx = fixture("1211")
+        P = copy.deepcopy(fx["P"])
+        P["04"]["rows"][1]["그룹"], P["04"]["rows"][2]["그룹"] = P["04"]["rows"][2]["그룹"], P["04"]["rows"][1]["그룹"]
+        T = N.blocks(fx["R"], N.prev_from_compute(P), fx["meta"])
+        self.assertEqual(T["04-desc"], "파워링크 CPC가 플레이스의 절반 이하 — 12/10까지 격차 3.39 → 3.37배, 비교 그룹 바뀜")
+        for k in T:
+            if k != "04-desc":
+                self.assertEqual(T[k], fx["expected"][k], k)
 
     def test_input_untouched(self):
         fx = fixture("1211")
@@ -115,6 +135,15 @@ class Stops(unittest.TestCase):
         pl = self.R["04"]["rows"][0]["CPC"]
         self.R["04"]["rows"][-1]["CPC"] = pl // 2 + 1        # 파워링크 그룹 하나가 절반을 넘음
         self.stop("절반 이하")
+
+    def test_half_rule_broken_group_changed(self):
+        # 1위 그룹이 바뀐 날이라도 '전부 절반 이하' 가 깨지면 그대로 멈춤
+        fx = fixture("1208")
+        R = copy.deepcopy(fx["R"])
+        R["04"]["rows"][-1]["CPC"] = R["04"]["rows"][0]["CPC"] // 2 + 1
+        with self.assertRaises(N.NarrateStop) as cm:
+            N.blocks(R, N.prev_from_compute(fx["P"]), fx["meta"])
+        self.assertIn("절반 이하", str(cm.exception))
 
     def test_half_rule_edge_ok(self):
         pl = self.R["04"]["rows"][0]["CPC"]
