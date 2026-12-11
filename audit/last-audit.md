@@ -178,6 +178,34 @@ Sonnet 5.5 · 에이전트 4(막음 반박 2 · 갈래 검토 · 문서 검토) 
 
 ---
 
+## 개선 U3 재검증 기록(수정 회차 1, 2026-12-11) · 브랜치 `feat-20261211-narrate-in`
+
+**판정: 다음 단계로 가도 된다 — 막음 0(검증 회차 1 의 막음 1 닫힘).** 고치지 않고 판정만. 대상 `2898d18`(코드 `6432a5f` · 바탕 `6ab9165` · 원격 해시 = 지시와 같음 · origin/main `1a5f803` 그대로) · 검증 clone `D:\saero-verify\feat-20261211-narrate-in-1`.
+Sonnet 5.5 · 에이전트 0(막음 후보가 없어 반박도 없음) · 하위 토큰 0 · Opus 호출 0. 전문 `D:\saero-verify\saero-ad-report_재검증_서술틀U3_회차1_2026-12-11.md`.
+외부 쓰기 0 · 네이버 0 · 네트워크는 git fetch 와 ls-remote 뿐(배포본 index.html 은 작업 clone `work/pub/` 사본).
+
+**막음 1 닫힘**
+- 12/8 실제 입력: narrate 를 쓰지 않는 추출로 `0e37a78` 배포본(blob c6e1d07 = 12/8 갱신 회차 기록) 표지 26자리 = fixture expected(바이트) · fixture R · P · meta = 운영 c104 · c103 · n1208 META(어긋남 0) · 04-desc `… 격차 2.57 → 3.40배, 비교 그룹 바뀜`.
+- 10/21 꼴: 운영 `n1021.py` 의 04-desc 식을 c55 · c56 값으로 평가한 글 = 같은 값의 틀 출력(바이트 — `… 3.50 → 2.54배, 비교 그룹 바뀜`).
+- 그룹이 같은 날: 12/10 `그대로` · 12/11 `줄어듦` = 배포본 그대로.
+- 갈래 조건: `prev["파워링크1위"]`(= `P["04"]["rows"][1]["그룹"]`) == `R["04"]["rows"][1]["그룹"]` = 운영 assert 식. compute 의 `04.rows` 는 플레이스 한 행 + 파워링크 총비용 내림차순이고 격차는 rows[0] ÷ rows[1] — 비교 대상이 바뀌는 날이 곧 이 갈래다.
+- 새 키를 읽는 곳은 04 갈래 한 줄(나머지 25자리 불변). 음성 대조(사본): 갈래 조건 지움 → 그룹 바뀜 시험 2 FAIL · 늘 '바뀜' 또는 지난 값을 플레이스 행에서 읽기 → 12/10 · 12/11 FAIL · 조건 뒤집기 또는 2위 행 읽기 → 4 FAIL.
+
+**완료 기준** — ① 참(회귀 3쌍 · 위 따로 대조) · ② 참(`n*_u3.py` 에 copy · 세 자리 덮어쓰기 0 · test_input_untouched) · ③ 참(Stops — 그룹 바뀐 날 절반 깨짐 포함) · ④ 참(test_import) · ⑤ 참(compute · compare · apply · validate · deploy · code-tab · SKILL.md 변경 0 · 두 페이지 md5 같음) ·
+리허설 참(검증 clone 틀로 다시 돌린 페이지 md5 122d27fc · 0aff3140 · 12/11 precheck 6단계 PASS · compute = c107 0b84622a).
+
+**수정 diff** — 7파일: narrate.py(키 하나 · 04 if/else · 주석 · 머리말 한 구) · test_narrate · fixture 셋(1210 · 1211 은 P `04.rows` 추가뿐) · report-structure 04-desc 정의 줄 · last-audit(42줄 더함 · 지움 0). code-tab 4절 ⓑ · 승인 문구 불변.
+
+**막음** 0 · **이월** 새로 0(검증 회차 1 · 수정 기록의 이월은 다시 올리지 않음).
+
+**근거 명령**(검증 clone 루트 · 도구는 `work/v2_tools/` — gitignore)
+- `git ls-remote … refs/heads/feat-20261211-narrate-in` → 2898d18d3c6a… · `git diff 6ab9165..2898d18 --stat` → 7 files
+- `"$PY" tests/test_narrate.py` → 15 OK
+- `"$PY" work/v2_tools/v2_check.py` → 따로 대조 총 어긋남 0 · n1021 · n1208 식 대조 같음 True / `v2_neg.py` → 변조 없는 사본 15 OK · 변조 5개 모두 FAIL
+- `PYTHONPATH=<clone>/scripts "$PY" work/n121*_u3.py`(작업 clone `work/reh121*` 사본 = `work/v2_reh121*`) → md5 · `bash scripts/precheck.sh work/v2_reh1211/work/index.html …combined …prev.html` → exit 0
+
+---
+
 ## 개선 U6 구현 기록(회차 지표 도구, 2026-12-11) · 브랜치 `feat-20261211-metrics`
 
 작은 작업(Opus 5.5 · xhigh · 울트라 끔) · 작업 clone `D:\saero\feat-20261211-metrics`(origin/main `64d7fc1` 위 · `core.autocrlf=false`) · 지시문 `D:\saero\saero-ad-report_지표도구U6_작업지시_2026-12-11.md`.
