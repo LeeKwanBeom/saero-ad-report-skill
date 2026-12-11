@@ -1443,6 +1443,13 @@ class ApplyLayoutL(unittest.TestCase):
         self.assertEqual(v(lambda B: B["파워링크"].update(그룹=[]))[1], "파워링크 30,000원(켜진 그룹 없음) · 멈춤 0번")
         self.assertEqual(v(lambda B: B.update(파워링크={"상태": "캠페인 없음"}))[1], "파워링크 캠페인 없음 · 멈춤 0번")
         self.assertEqual(v(lambda B: B["멈춤"]["파워링크"].update(횟수=3))[1], "파워링크 30,000원(그룹마다 15,000원) · 멈춤 3번")
+        # (2026-12-11 개선 U1) 아는 데까지 — 카드 안만 바뀌고 · 멱등 · "빈날" 을 거두면(다음 날 수집) 바이트 그대로(v 안 대조)
+        self.assertEqual(v(lambda B: B["멈춤"].update(끝="1/6", 빈날="1/7")),
+                         ('플레이스 20,000<span class="unit">원 · 1/6까지 최근 7일 2번 멈춤</span>', "파워링크 30,000원(그룹마다 15,000원) · 1/6까지 멈춤 0번",
+                          "1/3 뒤 5일 중 2번 멈춤(1/6까지) · 1/7 멈춤은 확인 못 함 펼치기",
+                          [("1/6(화) 21:10", "하루예산 20,000원"), ("1/4(일) 13:05", "하루예산 20,000원")]))
+        self.assertEqual(v(lambda B: (B["멈춤"].update(끝="1/6", 빈날="1/7"), S0(B).update(횟수=0, 최근7일=0, 범위=None, 줄=[])))[2], "1/3 뒤 5일 중 멈춤 0번(1/6까지) · 1/7 멈춤은 확인 못 함 펼치기")
+        self.assertEqual(v(lambda B: B["멈춤"].update(빈날=None)), A.budget_texts(R["예산"]))   # 빈날 None = 옛 글 그대로(완료 기준 ③)
 
     def test_missing_or_bad_budget_fails(self):
         o, R = self.out, self.R
@@ -1607,9 +1614,12 @@ class ComputeBudget(unittest.TestCase):
         self.validate_agrees(B)
 
     def test_unknown_stops(self):
-        self.write(BUD_ROWS, [("2025-12-20", "2026-01-06")])                                   # 기록 구간 끝 < 집계 끝날
+        # (2026-12-11 개선 U1) 옛 시험(하루 빔 → '없음')을 이틀 빔으로 옮김 — 완료 기준 ② 이틀 이상 빔 → 지금 글 그대로
+        self.write(BUD_ROWS, [("2025-12-20", "2026-01-05")])                                   # 기록 구간 끝(1/5) = 집계 끝날(1/7) − 2
         B, _ = self.run_b()
-        self.assertEqual(B["멈춤"], {"상태": "없음", "사유": "기록 구간 끝 1/6 이 집계 끝날 1/7 에 못 미침"})
+        self.assertEqual(B["멈춤"], {"상태": "없음", "사유": "기록 구간 끝 1/5 이 집계 끝날 1/7 에 못 미침"})
+        self.assertEqual(A.budget_texts(B), ('플레이스 20,000<span class="unit">원 · 최근 7일 멈춤 확인 못 함</span>', "파워링크 30,000원(그룹마다 15,000원) · 멈춤 확인 못 함",
+                                             "멈춤 기록 확인 못 함 — 기록 구간 끝 1/5 이 집계 끝날 1/7 에 못 미침", []))   # 12/11 배포본과 같은 꼴(날짜만 다름)
         self.validate_agrees(B)
         B, _ = self.run_b(D=os.path.join(self.td, "없음"))
         self.assertEqual(B["멈춤"], {"상태": "없음", "사유": "원장 없음(첫 회·수집 실패)"})
@@ -1649,6 +1659,68 @@ class ComputeBudget(unittest.TestCase):
         self.assertEqual((B["플레이스"]["캠페인"], B["플레이스"]["한도"]), (None, None))
         self.validate_agrees(B, rec=nolim)
 
+    # (2026-12-11 개선 U1 "아는 데까지" — 목업 승인 "승인, 권장대로") 기록 구간 끝(ce)이 집계 끝날보다 하루 이르면 끝 := ce 로 다섯 자리.
+    # 가짜 원장 가장자리 셋: (가) 집계 끝날(1/7) 부분일 멈춤 줄 — 13:00 줄은 안 셈 · 00:05 줄은 ce(1/6) 밤 몫 (나) ce − 6(12/31) 멈춤 — 최근 7일 안 (다) ce − 7(12/30) — 최근 7일 밖
+    U1_P = "가짜플레이스그룹"
+    U1_ROWS = [STOP("2026.01.07. 13:00", U1_P, 20000),                 # (가) 집계 끝날 부분일 — 끝 := ce 라 안 셈(끝을 집계 끝날로 두면 '1/6까지' 라 쓰면서 셈 — 설계 3절)
+               STOP("2026.01.07. 00:05", U1_P, 20000),                 # (가) ce + 1 의 00:05 — ce 밤 몫(자정 직후 줄도 끝 := ce)
+               STOP("2026.01.06. 21:10", U1_P, 20000),
+               STOP("2025.12.31. 20:00", U1_P, 20000),                 # (나) ce − 6 — 최근 7일(12/31~1/6) 안
+               STOP("2025.12.30. 20:00", U1_P, 20000),                 # (다) ce − 7 — 최근 7일 밖 · 횟수엔 듦
+               STOP("2026.01.02. 11:00", "가짜그룹", 15000)]            # 파워링크
+    U1_SPAN = [("2025-12-20", "2026-01-06")]
+
+    def test_known_upto_one_day_gap(self):
+        """완료 기준 ① — 끝 := ce 가 줄 상한 · 자정 직후 줄 · 최근 7일 · 일수 · validate 24b 에 같이(가장자리 셋) · 글 = 승인 꼴 · [주의] 한 줄."""
+        self.write(self.U1_ROWS, self.U1_SPAN)
+        B, err = self.run_b()
+        S = B["멈춤"]
+        self.assertEqual((S["상태"], S["끝"], S["빈날"], S["기록구간"]), ("ok", "1/6", "1/7", "12/20~1/6"))
+        self.assertEqual(S["플레이스"], {"시작": "12/20", "시작종류": "기록", "일수": 18, "횟수": 4, "최근7일": 3, "범위": ["12/30", "1/6"],
+                                     "줄": [{"일시": "1/6(화) 밤 · 기록 1/7 00:05", "하루예산": 20000}, {"일시": "1/6(화) 21:10", "하루예산": 20000},
+                                           {"일시": "12/31(수) 20:00", "하루예산": 20000}, {"일시": "12/30(화) 20:00", "하루예산": 20000}]})
+        self.assertEqual({k: S["파워링크"][k] for k in ("시작", "일수", "횟수", "최근7일")}, {"시작": "12/20", "일수": 18, "횟수": 1, "최근7일": 1})
+        self.assertEqual(A.budget_texts(B), ('플레이스 20,000<span class="unit">원 · 1/6까지 최근 7일 3번 멈춤</span>', "파워링크 30,000원(그룹마다 15,000원) · 1/6까지 멈춤 1번",
+                                             "기록 시작 12/20 뒤 18일 중 4번 멈춤(1/6까지) · 1/7 멈춤은 확인 못 함 펼치기",
+                                             [("1/6(화) 밤 · 기록 1/7 00:05", "하루예산 20,000원"), ("1/6(화) 21:10", "하루예산 20,000원"),
+                                              ("12/31(수) 20:00", "하루예산 20,000원"), ("12/30(화) 20:00", "하루예산 20,000원")]))
+        self.assertEqual(B["주의"], ["멈춤은 기록 구간 끝 1/6 까지 셈 · 1/7 멈춤은 확인 못 함(변경 이력 하루 빔 — 카드 '1/6까지' 꼴 · 개선 U1)"])   # ㉢ 보류 표시(code-tab 4절)
+        self.assertIn("[주의] 하루예산 카드 — 멈춤은 기록 구간 끝 1/6 까지 셈", err)
+        self.validate_agrees(B)
+        # 0번 꼴 · 기록 구간 안 변경(1/3 15:30) 뒤 — 변경 시작은 그대로 '변경'
+        self.write([r for r in BUD_ROWS if r[1] != "광고그룹 하루예산 중단"], self.U1_SPAN)
+        B, _ = self.run_b()
+        self.assertEqual(A.budget_texts(B)[2:], ("1/3 뒤 4일 중 멈춤 0번(1/6까지) · 1/7 멈춤은 확인 못 함 펼치기", []))
+        self.validate_agrees(B)
+
+    def test_known_upto_change_after_ce(self):
+        """완료 기준 ④ — 원장 사본에 ce 뒤 날짜의 하루예산 변경(사람) 줄이 있으면 '확인 못 함'(한도 값과 셈의 짝이 어긋남) · 하루예산 아닌 변경은 그대로 셈."""
+        self.write(self.U1_ROWS + [CHANGE("2026.01.07. 09:00", "가짜파워링크", "가짜그룹", 15000, 10000)], self.U1_SPAN)
+        B, err = self.run_b()
+        self.assertEqual(B["멈춤"], {"상태": "없음", "사유": "기록 구간 끝 1/6 이 집계 끝날 1/7 에 못 미침 · 그 뒤 하루예산 변경 줄 있음"})
+        self.assertEqual(A.budget_texts(B)[1:], ("파워링크 30,000원(그룹마다 15,000원) · 멈춤 확인 못 함",
+                                                 "멈춤 기록 확인 못 함 — 기록 구간 끝 1/6 이 집계 끝날 1/7 에 못 미침 · 그 뒤 하루예산 변경 줄 있음", []))
+        self.assertNotIn("까지 셈", err)
+        self.validate_agrees(B)
+        onoff = ("2026.01.07. 09:00", "광고그룹 On/Off", "사람", "가짜파워링크", "가짜그룹B", "가짜그룹B\n변경 전\nON/OFF: ON\n변경 후\nON/OFF: OFF")
+        self.write(self.U1_ROWS + [onoff], self.U1_SPAN)
+        B, _ = self.run_b()
+        self.assertEqual((B["멈춤"]["상태"], B["멈춤"]["빈날"]), ("ok", "1/7"))
+        self.validate_agrees(B)
+
+    def test_known_upto_back_next_day(self):
+        """완료 기준 ③ ⑤ — 다음 날 받아 ce = 집계 끝날이 되면 옛 꼴(빈날 None · '까지' 0 · 범위 괄호)로 돌아오고 집계 끝날 줄도 셈."""
+        self.write(self.U1_ROWS, self.U1_SPAN + [("2025-12-21", "2026-01-07")])
+        B, err = self.run_b()
+        S = B["멈춤"]
+        self.assertEqual((S["끝"], S["빈날"]), ("1/7", None))
+        self.assertEqual({k: S["플레이스"][k] for k in ("일수", "횟수", "최근7일", "범위")}, {"일수": 19, "횟수": 5, "최근7일": 3, "범위": ["12/30", "1/7"]})
+        self.assertEqual(A.budget_texts(B)[:3], ('플레이스 20,000<span class="unit">원 · 최근 7일 3번 멈춤</span>', "파워링크 30,000원(그룹마다 15,000원) · 멈춤 1번",
+                                                 "기록 시작 12/20 뒤 19일 중 5번 멈춤(12/30~1/7) 펼치기"))
+        self.assertNotIn("까지 셈", err)
+        self.assertEqual(B["주의"], [])
+        self.validate_agrees(B)
+
     def validate_agrees(self, B, rec=None):
         """같은 HTML(apply 가 B 로 쓴 판 L 카드)을 validate 24b 가 balance.json · 원장 사본에서 따로 다시 세어 PASS — 값 하나 바꾸면 FAIL."""
         import pandas as pd
@@ -1679,6 +1751,15 @@ class ComputeBudget(unittest.TestCase):
                 self.assertFalse(run(re.sub(r"( 뒤 )(\d+)(일 중)", lambda x: x.group(1) + str(int(x.group(2)) + 1) + x.group(3), o, count=1))[0])
                 if B["멈춤"]["플레이스"]["줄"]:
                     self.assertFalse(run(o.replace("<div><span>", "<div><span>0", 1))[0])
+                if B["멈춤"].get("빈날"):   # 완료 기준 ⑥ — "M/D까지" · "M/D 멈춤은 확인 못 함" 날짜 변조 → 24b FAIL(독립 재셈)
+                    e, g = B["멈춤"]["끝"], B["멈춤"]["빈날"]
+                    back = lambda d: f"{d.split('/')[0]}/{int(d.split('/')[1]) - 1}"
+                    for a, b in ((f"원 · {e}까지 최근", f"원 · {back(e)}까지 최근"), (f" · {e}까지 멈춤 ", f" · {back(e)}까지 멈춤 "),
+                                 (f"({e}까지) · ", f"({back(e)}까지) · "), (f" · {g} 멈춤은 확인 못 함", f" · {back(g)} 멈춤은 확인 못 함"),
+                                 (f" · {g} 멈춤은 확인 못 함 펼치기", " 펼치기")):
+                        with self.subTest(변조=a):
+                            self.assertIn(a, o)
+                            self.assertFalse(run(o.replace(a, b, 1))[0])
 
 
 class ComputeCardRule(unittest.TestCase):

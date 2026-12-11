@@ -50,6 +50,8 @@ validate.py · archive.py 검사 생존 확인(파괴 실험).
      "레이아웃 판": 변조 +2(하루예산 카드를 잔액 카드 앞으로 · 카드 뒤에 다른 카드) ·
      **compare 실험 6c**(index.html 옆 compute.json 사본): 변조 6(값 한도 +1 · 최근 7일 +1 · 보조 줄 멈춘 수 +1 · summary 일수 +1 · 목록 첫 줄 시각 · compute 쪽 플레이스 횟수 +1)마다
      겨냥한 "하루예산 카드 …" 항목만 DIFF · exit 1. 카드·compute.json 이 없으면 [MISS](통과 아님).
+  (2026-12-11 개선 U1 하루예산 "아는 데까지") "하루예산 카드"(24b) · compare 6c 에 날짜 변조(budget_date_muts) — 기준 카드가 아는 데까지 꼴(변경 이력 하루 빔 날 작업본)이면 넷
+     (값 · 보조 줄 · summary 의 'M/D까지' 하루 앞 · summary 'M/D 멈춤은 확인 못 함' 하루 앞), 보통 꼴이면 하나(값에 '1/1까지 ' 끼움), 멈춤 칸 '확인 못 함' 이면 0.
 
 종료 코드: 0 = 전부 살아 있음(변조마다 겨냥한 검사가 FAIL, 미커버 검사 없음, archive 7종 FAIL, 원본 md5 동일), 1 = 아니면.
 """
@@ -266,6 +268,30 @@ def compare_experiments(work, H, comp_src, cfg_path, cfg_text):
     return ok
 
 
+def budget_date_muts(H):
+    """(2026-12-11 개선 U1) 하루예산 카드 날짜 변조 [(이름, 변조 html, compare 겨냥 항목 머리)] — 아는 데까지 꼴(값에 'M/D까지 최근 7일')이면 넷
+    (값 · 보조 줄 · summary 의 'M/D까지' 와 summary 의 'M/D 멈춤은 확인 못 함' 날짜를 하루 앞으로), 보통 꼴이면 하나(값에 '1/1까지 ' 끼움), 멈춤 칸 '확인 못 함' 이면 없음."""
+    back = lambda d: f"{d.split('/')[0]}/{int(d.split('/')[1]) - 1}"
+    a = H.find('data-budget="card"')
+    blk = H[a:H.find("</details>", a)] if a != -1 else ""
+    m = re.search(r"· (\d+/\d+)까지 최근 7일 \d+번 멈춤", blk)
+    out = []
+    if m:
+        e = m.group(1)
+        g = re.search(r"\(\d+/\d+까지\) · (\d+/\d+) 멈춤은 확인 못 함 펼치기", blk)
+        for name, x, y, tgt in (("값 'M/D까지' 하루 앞", f"· {e}까지 최근 7일", f"· {back(e)}까지 최근 7일", "하루예산 카드 값"),
+                                ("보조 줄 'M/D까지' 하루 앞", f" · {e}까지 멈춤 ", f" · {back(e)}까지 멈춤 ", "하루예산 카드 보조 줄"),
+                                ("summary '(M/D까지)' 하루 앞", f"({e}까지) · ", f"({back(e)}까지) · ", "하루예산 카드 summary"),
+                                ("summary 'M/D 멈춤은 확인 못 함' 하루 앞", f" · {g.group(1)} 멈춤은 확인 못 함 펼치기" if g else "\0",
+                                 f" · {back(g.group(1)) if g else ''} 멈춤은 확인 못 함 펼치기", "하루예산 카드 summary")):
+            i = H.find(x, a) if a != -1 else -1
+            out.append((f"하루예산 카드 {name}(U1)", H[:i] + y + H[i + len(x):] if i != -1 and i < a + len(blk) else None, tgt))
+    elif re.search(r"· 최근 7일 \d+번 멈춤", blk):
+        i = H.find("· 최근 7일 ", a)
+        out.append(("하루예산 카드 수집 된 날 값에 '1/1까지 ' 끼움(U1)", H[:i] + "· 1/1까지 최근 7일 " + H[i + len("· 최근 7일 "):], "하루예산 카드 값"))
+    return out
+
+
 def budget_compare_experiments(work, H, comp_src, cfg_path, cfg_text):
     """판 L(2026-10-27 하루예산 카드) — 카드 값 변조가 compare DIFF 로 잡히는지(그 항목만 · exit 1). 재료 = 배포본(작업본) 사본 + index.html 옆 compute.json 사본(읽기만).
     기준 compare DIFF 0 이어야 시작. 변조 = 값 한도 +1원 · 최근 7일 +1 · 보조 줄 멈춘 수 +1 · summary 일수 +1 · 목록 첫 줄 시각 +1분(줄이 없으면 줄 하나 덧붙임) · compute 쪽 플레이스 횟수 +1."""
@@ -304,13 +330,14 @@ def budget_compare_experiments(work, H, comp_src, cfg_path, cfg_text):
     row = re.search(r'(data-budget="list">\n)(\s*<div><span>)(\d+/\d+\([^)]\) \d{2}):(\d{2})', H)
     cases = [("값 한도 +1원", "하루예산 카드 값", sub1(r'(data-budget="value">플레이스 )([\d,]+)(<span)', lambda m: f"{m.group(1)}{int(m.group(2).replace(',', '')) + 1:,}{m.group(3)}"), base_j),
              ("최근 7일 +1", "하루예산 카드 값", sub1(r"(최근 7일 )(\d+)(번 멈춤)", lambda m: f"{m.group(1)}{int(m.group(2)) + 1}{m.group(3)}"), base_j),
-             ("보조 줄 멈춘 수 +1", "하루예산 카드 보조 줄", sub1(r'(data-budget="sub">[^<]* · 멈춤 )(\d+)(번</div>)', lambda m: f"{m.group(1)}{int(m.group(2)) + 1}{m.group(3)}"), base_j),
+             ("보조 줄 멈춘 수 +1", "하루예산 카드 보조 줄", sub1(r'(data-budget="sub">[^<]* · (?:\d+/\d+까지 )?멈춤 )(\d+)(번</div>)', lambda m: f"{m.group(1)}{int(m.group(2)) + 1}{m.group(3)}"), base_j),   # U1 아는 데까지 꼴 'M/D까지 멈춤 N번'도
              ("summary 일수 +1", "하루예산 카드 summary", sub1(r'(data-budget="summary">[^<]*? 뒤 )(\d+)(일 중)', lambda m: f"{m.group(1)}{int(m.group(2)) + 1}{m.group(3)}"), base_j),
              ("목록 첫 줄 시각 +1분(줄이 없으면 줄 하나 덧붙임)", "하루예산 카드 목록",
               H.replace(row.group(0), f"{row.group(1)}{row.group(2)}{row.group(3)}:{(int(row.group(4)) + 1) % 60:02d}", 1) if row else
               H.replace('data-budget="list">\n', 'data-budget="list">\n          <div><span>1/1(목) 00:00</span><span>하루예산 1원</span></div>\n', 1)
               if 'data-budget="list">\n' in H else None, base_j),
              ("compute 쪽 플레이스 횟수 +1(재계산이 다르면)", "하루예산 카드 summary", H, json.dumps(R2, ensure_ascii=False, indent=1))]
+    cases += [(name, tgt, mut, base_j) for name, mut, tgt in budget_date_muts(H)]   # (2026-12-11 개선 U1) 'M/D까지' · 빈 날 날짜 변조
     ok = True
     for name, target, html, js in cases:
         if html is None:
@@ -585,6 +612,10 @@ def main():
         muts.append(("하루예산 카드 목록 첫 줄 시각 +1분(줄이 없으면 줄 하나 덧붙임)", "하루예산 카드 =",
                      {"html": H.replace(brow.group(0), f"{brow.group(1)}:{(int(brow.group(2)) + 1) % 60:02d}", 1) if brow else
                       (H.replace('data-budget="list">\n', 'data-budget="list">\n          <div><span>1/1(목) 00:00</span><span>하루예산 1원</span></div>\n', 1) if 'data-budget="list">\n' in H else None)}))
+        # (2026-12-11 개선 U1 "아는 데까지") 날짜 변조 — 기준 카드가 아는 데까지 꼴이면 'M/D까지' 셋 · 'M/D 멈춤은 확인 못 함' 날짜를 하루 앞으로(넷),
+        # 보통 꼴(수집 된 날)이면 값에 '1/1까지 ' 를 끼움(하나) — 겨냥 "하루예산 카드 =" (독립 재셈은 아는 끝 · 빈 날도 따로 센다)
+        for name, mut, _ in budget_date_muts(H):
+            muts.append((name, "하루예산 카드 =", {"html": mut}))
         bstale = bmore = None
         if bal_base and '"budget"' in bal_base:
             from datetime import datetime as _dt

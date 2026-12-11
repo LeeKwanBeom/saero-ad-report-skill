@@ -47,6 +47,7 @@ playwright chromium 새 임시 프로필(수집 프로필 `~/saero-fetch` 아님
   하루예산 카드(폭마다): 처음 닫힘 · 값·보조 줄·summary·목록 글 = apply.budget_texts(compute "예산") · summary 글꼴 = 03 접기 summary · 글자 넘침 0 → summary 를 진짜 눌러 펼침:
   목록 보임 · 줄 수 = compute · 줄마다 시각·설정 값 · 줄 넘침 0 · 두 칸 겹침 0(좁으면 줄바꿈) · 문서 가로 넘침 0 → 다시 눌러 닫힘(처음과 같음) /
   인쇄(폭마다): beforeprint 때 하루예산 접기 열림 · afterprint 뒤 닫힘 · PDF 한 쪽에 카드 머리·summary·목록 줄 시각 전부(안 잘림 — pypdf 쪽별 글자).
+  (2026-12-11 개선 U1 "아는 데까지") compute 멈춤 "빈날" 이 있으면 화면 값 `M/D까지 최근 7일` · 보조 줄 `M/D까지 멈춤` · summary `(M/D까지) · M/D 멈춤은 확인 못 함` 이 끝 · 빈날 그대로인지 따로 본다.
 - --out 이 있으면 모바일·PC 폭의 섹션 1·6 PNG(로드 상태 — 모바일은 접힘 `<폭>_sec1.png` + 둘 다 펼침 `<폭>_open_sec1.png`)와 PDF 를 저장하고,
   --base 도 있으면 기준 캡처 `base_<폭>_sec1.png` 와 전후 비교 페이지 `<out>/compare.html`(옛 판 · 새 판 처음 · 새 판 펼침 나란히, 그림 내장 한 파일 ·
   높이 표 · 판 F 부터 맨 앞에 상단 카드 영역 `base_<폭>_top.png`·`<폭>_top.png` 옛/새 나란히 — 판 L 부터 마스트헤드 ~ 01 머리 · 새 판 하루예산 접기 펼침 `<폭>_open_top.png` 셋째)을 쓴다 — 첫 적용 보류 회차에 사용자에게 보이는 비교 페이지(2026-10-07 — 이전 회차 생성기 mk_compare.py 는 작업 clone 과 함께 지워짐).
@@ -246,6 +247,12 @@ def bud_ok(b, w, R, open_):
         return False, b["err"]
     val, sub, summ, rows = A.budget_texts(R["예산"])
     plain = lambda x: re.sub(r"<[^>]+>", "", x)
+    S = R["예산"].get("멈춤") or {}
+    if S.get("상태") == "ok" and S.get("빈날"):   # (2026-12-11 개선 U1 아는 데까지) 화면 글에 아는 끝 · 빈 날이 그대로 보이나(apply 글 대조와 따로 — 날짜만)
+        known = (f"{S['끝']}까지 최근 7일" in b["value"] and (S.get("파워링크") is None or f"{S['끝']}까지 멈춤" in b["sub"])
+                 and f"({S['끝']}까지) · {S['빈날']} 멈춤은 확인 못 함" in b["summary"])
+        if not known:
+            return False, f"아는 데까지 꼴(끝 {S['끝']} · 빈 날 {S['빈날']})이 화면 글에 없음 — 값 {b['value']!r} · 보조 줄 {b['sub']!r} · summary {b['summary']!r}"
     got_rows = [r["t"] for r in b["rows"]]
     shown_ok = (b["listShown"] == (open_ and bool(rows))) if open_ else not b["listShown"]
     pair = all(len(r["kids"]) == 2 and (r["kids"][1]["x"] >= r["kids"][0]["r"] - 0.5 or r["kids"][1]["y"] >= r["kids"][0]["b"] - 0.5) for r in b["rows"]) if open_ else True

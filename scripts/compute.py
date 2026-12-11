@@ -36,7 +36,8 @@
   첫날·끝날 M/D · 일수 7 · 노출 7(반올림 정수) · 클릭 7(소수 1자리 — 그 요일 날이 0 이면 노출 0 · 클릭 null)). 01 차트(지면 전부)와 틀이 달라 평균 × 일수 합 ≠ 01 막대 합이 정상.
 - (2026-10-27 판 L 하루예산 카드 — 사용자 결정 "추천대로 7건만 보여주고 진행해줘") --balance 가 있으면 "예산"(budget_card — balance.json 의 "budget"(balance.py 가 읽은 캠페인·그룹
   하루예산) + --extra 원장 사본의 SYSTEM `광고그룹 하루예산 중단` 줄: 플레이스 실제 한도 · 파워링크 캠페인·켜진 그룹 · 유형마다 기간(마지막 하루예산 변경 뒤 ~ 집계 끝날) 멈춘 수 ·
-  최근 7일 · 멈춘 줄 전부 최신 위 — 00:00~00:09 줄은 전날 몫 `M/D(요) 밤 · 기록 M/D HH:MM`(2026-10-27 사용자 "전날 밤으로 표시"))). 예산 읽기 실패 = 상태 fail(카드 '확인 못 함' — exit 0) · 원장 사본 없음·extras 꺼짐·기록 구간이 집계 끝날에 못 미침 = 멈춤 상태 '없음'(exit 0) ·
+  최근 7일 · 멈춘 줄 전부 최신 위 — 00:00~00:09 줄은 전날 몫 `M/D(요) 밤 · 기록 M/D HH:MM`(2026-10-27 사용자 "전날 밤으로 표시"))). 예산 읽기 실패 = 상태 fail(카드 '확인 못 함' — exit 0) · 원장 사본 없음·extras 꺼짐·기록 구간이 집계 끝날보다 이틀 이상 이름 = 멈춤 상태 '없음'(exit 0) ·
+  (2026-12-11 개선 U1) 기록 구간 끝이 하루 이르면 끝 := 기록 구간 끝으로 셈 — 멈춤 "끝" · "빈날"(budget_stops) · [주의] 한 줄 ·
   예산 기록 꼴이 다르거나 읽은 날 ≤ 집계 마지막 날이면 `[FAIL] 잔액 기록…`(잔액과 같은 길). 09-21 결정(config extras.history.show_system false)은 04 변경 기록 블록 몫 — 이 카드만 SYSTEM 줄을 쓴다.
 """
 import argparse
@@ -786,7 +787,11 @@ def budget_stops(D, cfg, last, B):
     기록 구간 첫날(시작종류 '기록' — 그날 0시부터). 기간 끝 = 집계 끝날(그 뒤 일시 줄은 안 셈). 같은 분 같은 그룹 줄은 한 줄. 최근 7일 = 집계 끝날 포함 7 달력 날 ∩ 기간.
     (2026-10-27 사용자 "전날 밤으로 표시") 00:00~00:09 멈춤 줄은 전날 몫(_stop_day — 전날이 기간 안일 때만): 목록 `M/D(요) 밤 · 기록 M/D HH:MM` · 최근 7일·범위도 그 날로 ·
     집계 끝날 다음 날 00:00~00:09 줄도 끝날 몫으로 센다.
-    원장 사본 없음 · extras·history 꺼짐 · 기록 구간 없음 · 기록 구간 끝 < 집계 끝날 → {"상태": "없음", "사유"}(카드 멈춤 칸 '확인 못 함' — exit 0)."""
+    (2026-12-11 개선 U1 "아는 데까지" — 사용자 목업 승인 "승인, 권장대로") 기록 구간 끝(ce)이 집계 끝날보다 **하루** 이르면(변경 이력 수집 한 번 실패) 끝 := ce 하나로
+    다섯 자리(기간 안 줄 상한 · 자정 직후 줄(ce + 1 의 00:00~00:09) · 최근 7일 창(ce − 6 ~ ce) · 일수(시작 ~ ce) · validate 24b)를 센다 — "끝" = ce · "빈날" = 집계 끝날(카드 글
+    `M/D까지 …` · `M/D 멈춤은 확인 못 함`) · [주의] 한 줄(code-tab 4절 — 병합 뒤 첫 날은 보류). 수집이 된 날은 "빈날" None(글 그대로).
+    원장 사본 없음 · extras·history 꺼짐 · 기록 구간 없음 · 기록 구간 끝이 집계 끝날보다 이틀 이상 이름 · 하루 이른데 원장 사본에 ce 뒤 날짜의 하루예산 변경(사람) 줄이 있음
+    → {"상태": "없음", "사유"}(카드 멈춤 칸 '확인 못 함' — exit 0)."""
     import extras as X
     ex, warns = X.extras_config(cfg["report_fetch"])
     for w in warns:
@@ -812,10 +817,16 @@ def budget_stops(D, cfg, last, B):
         else:
             runs.append([a, e])
     cs, ce = runs[-1]
+    end, gap = last, None
     if ce < last:
-        return {"상태": "없음", "사유": f"기록 구간 끝 {ce.month}/{ce.day} 이 집계 끝날 {last.month}/{last.day} 에 못 미침"}
-    inside = [r for r in rows if cs <= when[r[0]].date() <= last]
-    late = [r for r in rows if when[r[0]].date() == last + dt.timedelta(days=1) and when[r[0]].hour == 0 and when[r[0]].minute < STOP_LATE_MIN]
+        why = f"기록 구간 끝 {ce.month}/{ce.day} 이 집계 끝날 {last.month}/{last.day} 에 못 미침"
+        if ce != last - dt.timedelta(days=1):   # 이틀 이상 빔 — 지금 글 그대로
+            return {"상태": "없음", "사유": why}
+        if any(r[2] == "사람" and when[r[0]].date() > ce and _budget_change(r[5]) for r in rows):   # 모르는 날에 예산이 바뀜 — 한도 값(오늘 읽음)과 셈의 짝이 어긋남
+            return {"상태": "없음", "사유": f"{why} · 그 뒤 하루예산 변경 줄 있음"}
+        end, gap = ce, last   # U1 — 아는 데까지(끝 := ce 하나로 아래 다섯 자리)
+    inside = [r for r in rows if cs <= when[r[0]].date() <= end]
+    late = [r for r in rows if when[r[0]].date() == end + dt.timedelta(days=1) and when[r[0]].hour == 0 and when[r[0]].minute < STOP_LATE_MIN]
     owner = {}
     for label, _ in BUDGET_TYPES:
         for n in B[label].get("그룹이름", []):
@@ -830,7 +841,10 @@ def budget_stops(D, cfg, last, B):
             warn.append(f"멈춤 줄 {r[0]} 그룹 {g!r} 이 예산 읽기 그룹 이름과 {'안 맞음' if not o else '두 유형에 다 있음'} — 카드에 안 넣음")
             continue
         per[next(iter(o))].append(r)
-    out = {"상태": "ok", "끝": f"{last.month}/{last.day}", "기록구간": f"{cs.month}/{cs.day}~{ce.month}/{ce.day}", "주의": warn}
+    if gap:
+        warn.append(f"멈춤은 기록 구간 끝 {end.month}/{end.day} 까지 셈 · {gap.month}/{gap.day} 멈춤은 확인 못 함(변경 이력 하루 빔 — 카드 '{end.month}/{end.day}까지' 꼴 · 개선 U1)")
+    out = {"상태": "ok", "끝": f"{end.month}/{end.day}", "빈날": f"{gap.month}/{gap.day}" if gap else None,
+           "기록구간": f"{cs.month}/{cs.day}~{ce.month}/{ce.day}", "주의": warn}
     for label, _ in BUDGET_TYPES:
         e = B[label]
         if "캠페인이름" not in e:   # 캠페인 없음·확인 못 함 — 그 유형은 셀 수 없다
@@ -852,10 +866,10 @@ def budget_stops(D, cfg, last, B):
         def amount(r):
             m = next((BUDGET_LINE.match(x.strip()) for x in r[5].split("\n") if BUDGET_LINE.match(x.strip())), None)
             return int(m.group(1).replace(",", "")) if m else None
-        lo7 = last - dt.timedelta(days=6)
+        lo7 = end - dt.timedelta(days=6)
         day = [_stop_day(when[r[0]], d0) for r in ss]
         stamp = lambda t, d: _stamp(t) if d == t.date() else f"{d.month}/{d.day}({WD[d.weekday()]}) 밤 · 기록 {t.month}/{t.day} {t:%H:%M}"
-        out[label] = {"시작": f"{d0.month}/{d0.day}", "시작종류": "변경" if t0 else "기록", "일수": (last - d0).days + 1, "횟수": len(ss),
+        out[label] = {"시작": f"{d0.month}/{d0.day}", "시작종류": "변경" if t0 else "기록", "일수": (end - d0).days + 1, "횟수": len(ss),
                       "최근7일": sum(1 for d in day if d >= lo7),
                       "범위": [f"{day[-1].month}/{day[-1].day}", f"{day[0].month}/{day[0].day}"] if ss else None,
                       "줄": [{"일시": stamp(when[r[0]], d), "하루예산": amount(r)} for r, d in zip(ss, day)]}
@@ -907,7 +921,8 @@ def main():
               + ("" if "예산" not in out else f"  하루예산 {out['예산']['상태']}" + (
                   "" if out["예산"]["상태"] != "ok" else f"(플레이스 {out['예산']['플레이스'].get('한도', out['예산']['플레이스']['상태'])} · 멈춤 {out['예산']['멈춤']['상태']}"
                   + ("" if out["예산"]["멈춤"]["상태"] != "ok" or not out["예산"]["멈춤"].get("플레이스") else
-                     f" {out['예산']['멈춤']['플레이스']['시작']} 뒤 {out['예산']['멈춤']['플레이스']['일수']}일 {out['예산']['멈춤']['플레이스']['횟수']}번") + ")"))
+                     f" {out['예산']['멈춤']['플레이스']['시작']} 뒤 {out['예산']['멈춤']['플레이스']['일수']}일 {out['예산']['멈춤']['플레이스']['횟수']}번"
+                     + ("" if not out["예산"]["멈춤"].get("빈날") else f" {out['예산']['멈춤']['끝']}까지 · {out['예산']['멈춤']['빈날']} 확인 못 함")) + ")"))
               + ("" if "성과장부" not in out else f"  장부 판정 {out['성과장부']['판정']}")
               + ("" if "성별연령" not in out else f"  성별·연령대 {out['성별연령']['상태']}"
                  + "".join(f"({t['종류']} {t.get('기간', t['상태'])})" for t in out['성별연령'].get('표', [])))

@@ -359,24 +359,34 @@ def _sb():  # 판 L(2026-10-27 하루예산 카드) — 값 · 보조 줄 · sum
             ["확인 못 함", f"{B['기준']} 조회 실패", True, []])
         return
     S = B["멈춤"]; sp, sw = (S.get("플레이스"), S.get("파워링크")) if S["상태"] == "ok" else (None, None)
+    # (2026-12-11 개선 U1) "빈날" 이 있으면 아는 데까지 — 값 · 보조 줄의 'M/D까지' 와 summary 의 '(M/D까지) · M/D 멈춤은 확인 못 함' 날짜를 compute "끝" · "빈날" 과 대조
+    upto = S["끝"] if S["상태"] == "ok" and S.get("빈날") else None
     P, W = B["플레이스"], B["파워링크"]
-    m = grp(r"플레이스 (.+?) · 최근 7일 (?:(\d+)번 멈춤|멈춤 확인 못 함)", got["value"])
+    m = grp(r"플레이스 (.+?) · (?:(\d+/\d+)까지 )?최근 7일 (?:(\d+)번 멈춤|멈춤 확인 못 함)", got["value"])
     head = m.group(1).split("(")[0]
     want_p = P["상태"] if P["상태"] != "ok" else ("켜진 그룹 없음" if not P["그룹"] else (P["한도"] if len(P["그룹"]) == 1 else P["캠페인"]))
-    cmp("하루예산 카드 값(플레이스 한도 · 최근 7일 멈춘 수)", [_won(head), None if m.group(2) is None else int(m.group(2))], [want_p, sp["최근7일"] if sp else None])
-    m = grp(r"파워링크 (.+?) · (?:멈춤 (\d+)번|멈춤 확인 못 함)", got["sub"])
+    cmp("하루예산 카드 값(플레이스 한도 · 아는 끝 M/D까지 · 최근 7일 멈춘 수)", [_won(head), m.group(2), None if m.group(3) is None else int(m.group(3))],
+        [want_p, upto if sp else None, sp["최근7일"] if sp else None])
+    m = grp(r"파워링크 (.+?) · (?:(?:(\d+/\d+)까지 )?멈춤 (\d+)번|멈춤 확인 못 함)", got["sub"])
     pm = re.fullmatch(r"(.+?)\((.+)\)", m.group(1))
     gw = sorted((x for x in W.get("그룹", []) if x is not None))
     want_w = W["상태"] if W["상태"] != "ok" else [W["캠페인"], [] if not W["그룹"] else [None, None] if not gw else [gw[0], gw[-1] if len(gw) == len(W["그룹"]) else None]]
     got_w = [_won(pm.group(1)), _grp(pm.group(2))] if pm else m.group(1)
-    cmp("하루예산 카드 보조 줄(파워링크 캠페인 · 켜진 그룹 최소·최대 · 멈춘 수)", [got_w, None if m.group(2) is None else int(m.group(2))], [want_w, sw["횟수"] if sw else None])
+    cmp("하루예산 카드 보조 줄(파워링크 캠페인 · 켜진 그룹 최소·최대 · 아는 끝 M/D까지 · 멈춘 수)", [got_w, m.group(2), None if m.group(3) is None else int(m.group(3))],
+        [want_w, upto if sw else None, sw["횟수"] if sw else None])
     if not sp:
         cmp("하루예산 카드 summary·목록 '확인 못 함'(멈춤 셈 못 함)", [got["summary"].startswith("멈춤 기록 확인 못 함"), rows], [True, []])
         return
-    m = grp(r"(기록 시작 )?(\d+/\d+) 뒤 (\d+)일 중 (?:(\d+)번 멈춤\((\d+/\d+)(?:~(\d+/\d+))?\)|멈춤 (0)번) 펼치기", got["summary"])
-    n = int(m.group(4) or m.group(7))
-    cmp("하루예산 카드 summary(시작 종류 · 시작 · 일수 · 멈춘 수 · 범위)", ["기록" if m.group(1) else "변경", m.group(2), int(m.group(3)), n, None if not n else [m.group(5), m.group(6) or m.group(5)]],
-        [sp["시작종류"], sp["시작"], sp["일수"], sp["횟수"], sp["범위"]])
+    m = (re.fullmatch(r"(기록 시작 )?(\d+/\d+) 뒤 (\d+)일 중 (?:(\d+)번 멈춤\((\d+/\d+)(?:~(\d+/\d+))?\)|멈춤 (0)번) 펼치기", got["summary"])
+         or grp(r"(기록 시작 )?(\d+/\d+) 뒤 (\d+)일 중 (?:(\d+)번 멈춤|멈춤 (0)번)\((\d+/\d+)까지\) · (\d+/\d+) 멈춤은 확인 못 함 펼치기", got["summary"]))
+    if m.re.pattern.endswith("확인 못 함 펼치기"):   # 아는 데까지 꼴 — 범위 대신 끝 · 빈 날
+        n = int(m.group(4) or m.group(5))
+        got_s, want_s = [m.group(6), m.group(7)], [S["끝"], S.get("빈날")]
+    else:
+        n = int(m.group(4) or m.group(7))
+        got_s, want_s = [None if not n else [m.group(5), m.group(6) or m.group(5)], None], [sp["범위"], S.get("빈날")]
+    cmp("하루예산 카드 summary(시작 종류 · 시작 · 일수 · 멈춘 수 · 범위 — 아는 데까지면 끝 · 빈 날)", ["기록" if m.group(1) else "변경", m.group(2), int(m.group(3)), n] + got_s,
+        [sp["시작종류"], sp["시작"], sp["일수"], sp["횟수"]] + want_s)
     cmp("하루예산 카드 목록(줄 수 · 시각 · 설정 값 — 최신 위)", [(t, None if v == "하루예산 —" else int(grp(r"하루예산 ([\d,]+)원", v).group(1).replace(",", ""))) for t, v in rows],
         [(r["일시"], r["하루예산"]) for r in sp["줄"]])
 

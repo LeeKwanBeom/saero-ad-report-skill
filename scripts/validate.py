@@ -77,7 +77,9 @@ KPI 합·순위·정렬 같은 값 계산은 compute.py와 공유하지 않는�
  24b. (2026-10-27 판 L 추가) "하루예산 카드 = 예산 기록(balance.json budget) · 원장 SYSTEM 줄" — `--balance` 기록의 "budget"(balance.py 가 읽은 캠페인·그룹 하루예산)과
      `--extra` 원장 사본(변경이력.csv · 변경이력_기록구간.csv)을 직접 읽어(compute.py 와 계산 공유 0) 값(플레이스 실제 한도 = 켜진 그룹 하나면 min(그룹, 캠페인) · 최근 7일 멈춘 수) ·
      보조 줄(파워링크 캠페인 값 · 켜진 그룹 값 · 멈춘 수) · summary(기간 시작 = 그 유형 마지막 하루예산 변경(사람) — 없으면 기록 구간 첫날 · 일수 · 멈춘 수 · 범위) · 목록(멈춘 줄 전부 최신 위 ·
-     시각 · 설정 값 — 00:00~00:09 줄은 전날 몫 `M/D(요) 밤 · 기록 M/D HH:MM` · 최근 7일·범위도 그 날 · 끝날 다음 날 00:0x 줄은 끝날 몫(2026-10-27 사용자 "전날 밤으로 표시"))을 다시 센 글과 바이트까지 대조. 예산 기록 없음·fail = '확인 못 함' · 원장 사본 없음·기록 구간이 집계 끝날에 못 미침 = 멈춤 칸 '확인 못 함'.
+     시각 · 설정 값 — 00:00~00:09 줄은 전날 몫 `M/D(요) 밤 · 기록 M/D HH:MM` · 최근 7일·범위도 그 날 · 끝날 다음 날 00:0x 줄은 끝날 몫(2026-10-27 사용자 "전날 밤으로 표시"))을 다시 센 글과 바이트까지 대조. 예산 기록 없음·fail = '확인 못 함' · 원장 사본 없음·기록 구간이 집계 끝날보다 이틀 이상 이름 = 멈춤 칸 '확인 못 함'.
+     (2026-12-11 개선 U1 "아는 데까지") 기록 구간 끝이 집계 끝날보다 꼭 하루 이르고 그 뒤 날짜에 하루예산 변경(사람) 줄이 없으면 끝 = 기록 구간 끝으로 줄 상한 · 자정 직후 줄 · 최근 7일 · 일수를
+     따로 세어 `… · M/D까지 최근 7일 N번 멈춤` · `… · M/D까지 멈춤 N번` · `… 중 N번 멈춤(M/D까지) · M/D 멈춤은 확인 못 함 펼치기` 와 대조(그 뒤 변경 줄이 있으면 '확인 못 함').
      카드 표지가 하나씩이 아니거나·잔액 기록이 없거나·꼴이 다르거나·예산을 읽은 날 ≤ 집계 마지막 날이면 FAIL. config markers.budget_card 가 없는 판이면 검사 없음.
 
  25. (2026-10-10 매출 작업 A) "01·10·11 서술에 장부 라벨+숫자 0(공개 범위 verdict)" — 01·10·11(판 H 까지 01·11·12) 본문(<script> 앞까지, 태그·표지 뺀 글)에 config `leads.public_labels`
@@ -743,18 +745,30 @@ def _bud_expect(budget, extra_dir, dmax):
                     days.add(a)
                     a += dt.timedelta(days=1)
         end = max(days) if days else None
-        if end is None or end < dmax.date():
+        with open(led, encoding="utf-8-sig", newline="") as f:
+            lrows = [r for r in csv.reader(f)][1:]
+        ts = lambda r: dt.datetime(int(r[0][:4]), int(r[0][5:7]), int(r[0][8:10]), int(r[0][12:14]), int(r[0][15:17]))
+
+        def bud_moved(r):   # 사람 줄 · `변경 전`/`변경 후` 사이 `하루예산…:` 칸 값이 다름(어느 캠페인·그룹이든)
+            seg = [x.strip() for x in r[5].split("\n")]
+            if r[2] != "사람" or "변경 전" not in seg or "변경 후" not in seg or seg.index("변경 후") < seg.index("변경 전"):
+                return False
+            i, j = seg.index("변경 전"), seg.index("변경 후")
+            kv = lambda xs: {x.split(":", 1)[0].strip(): x.split(":", 1)[1].strip() for x in xs if x.startswith("하루예산") and ":" in x}
+            return kv(seg[i + 1:j]) != kv(seg[j + 1:])
+        # 2026-12-11 개선 U1 "아는 데까지": 기록 구간 끝이 집계 끝날보다 꼭 하루 이르고 그 뒤 날짜에 하루예산 변경 줄이 없으면 끝(cut) = 기록 구간 끝 — 이틀 이상이면 '확인 못 함'
+        one_short = end is not None and end == dmax.date() - dt.timedelta(days=1) and not any(r and ts(r).date() > end and bud_moved(r) for r in lrows)
+        if end is None or (end < dmax.date() and not one_short):
             why = "기록 구간이 집계 끝날에 못 미침"
         else:
+            cut = min(end, dmax.date())
+            gapday = dmax.date() if cut < dmax.date() else None
             start = end
             while start - dt.timedelta(days=1) in days:
                 start -= dt.timedelta(days=1)
-            with open(led, encoding="utf-8-sig", newline="") as f:
-                lrows = [r for r in csv.reader(f)][1:]
-            ts = lambda r: dt.datetime(int(r[0][:4]), int(r[0][5:7]), int(r[0][8:10]), int(r[0][12:14]), int(r[0][15:17]))
-            inside = [r for r in lrows if r and start <= ts(r).date() <= dmax.date()]
-            # 2026-10-27 사용자 "전날 밤으로 표시": 00:00~00:09 멈춤 = 전날 몫(전날이 기간 안일 때) — 집계 끝날 다음 날 00:0x 줄도 끝날 몫
-            late = [r for r in lrows if r and ts(r).date() == dmax.date() + dt.timedelta(days=1) and ts(r).hour == 0 and ts(r).minute < 10]
+            inside = [r for r in lrows if r and start <= ts(r).date() <= cut]
+            # 2026-10-27 사용자 "전날 밤으로 표시": 00:00~00:09 멈춤 = 전날 몫(전날이 기간 안일 때) — 끝(cut) 다음 날 00:0x 줄도 끝 몫
+            late = [r for r in lrows if r and ts(r).date() == cut + dt.timedelta(days=1) and ts(r).hour == 0 and ts(r).minute < 10]
             names ={lab: ({g["name"] for g in c["groups"]} if c else set()) for lab, (_, c) in T.items()}
             stops = {}
             for lab, (st, c) in T.items():
@@ -788,9 +802,11 @@ def _bud_expect(budget, extra_dir, dmax):
                     when_txt = (f"{t.month}/{t.day}({YOIL[t.weekday()]}) {t.hour:02d}:{t.minute:02d}" if d == t.date()
                                 else f"{d.month}/{d.day}({YOIL[d.weekday()]}) 밤 · 기록 {t.month}/{t.day} {t.hour:02d}:{t.minute:02d}")
                     out.append((when_txt, f"하루예산 {m.group(1)}원" if m else "하루예산 —"))
-                lo7 = dmax.date() - dt.timedelta(days=6)
+                lo7 = cut - dt.timedelta(days=6)
                 stops[lab] = {"d0": d0, "kind": "변경" if t0 else "기록", "n": len(out), "n7": sum(1 for d in sday if d >= lo7),
-                              "rows": out, "days": (dmax.date() - d0).days + 1, "first": sday[-1] if sday else None, "last": sday[0] if sday else None}
+                              "rows": out, "days": (cut - d0).days + 1, "first": sday[-1] if sday else None, "last": sday[0] if sday else None}
+    md = lambda d: f"{d.month}/{d.day}"
+    upto = f"{md(cut)}까지 " if stops is not None and gapday else ""
     pst, pc = T["플레이스"]
     sp = stops.get("플레이스") if stops else None
     sw = stops.get("파워링크") if stops else None
@@ -805,20 +821,22 @@ def _bud_expect(budget, extra_dir, dmax):
             head = "플레이스 켜진 그룹 없음"
         else:
             head = f"플레이스 {_bud_won(_bud_lim(pc))}({_bud_groups([_bud_lim(g) for g in on])})"
-    value = head + (f" · 최근 7일 {sp['n7']}번 멈춤" if sp else " · 최근 7일 멈춤 확인 못 함")
+    value = head + (f" · {upto}최근 7일 {sp['n7']}번 멈춤" if sp else " · 최근 7일 멈춤 확인 못 함")
     wst, wc = T["파워링크"]
     pw = wst if wst != "ok" else f"{_bud_won(_bud_lim(wc))}({_bud_groups([_bud_lim(g) for g in wc['groups'] if not g['userLock']])})"
-    sub = f"파워링크 {pw} · " + (f"멈춤 {sw['n']}번" if sw else "멈춤 확인 못 함")
+    sub = f"파워링크 {pw} · " + (f"{upto}멈춤 {sw['n']}번" if sw else "멈춤 확인 못 함")
     if not sp:
         return value, sub, None, [], why or "플레이스 캠페인을 못 가름"
-    md = lambda d: f"{d.month}/{d.day}"
     pre = ("기록 시작 " if sp["kind"] == "기록" else "") + f"{md(sp['d0'])} 뒤 {sp['days']}일 중 "
-    if sp["n"]:
+    if upto:   # U1 — 범위 괄호 자리에 '(M/D까지)' + 빈 날 한 구
+        summ = pre + (f"{sp['n']}번 멈춤" if sp["n"] else "멈춤 0번") + f"({md(cut)}까지) · {md(gapday)} 멈춤은 확인 못 함 펼치기"
+    elif sp["n"]:
         a, b = md(sp["first"]), md(sp["last"])
         summ = pre + f"{sp['n']}번 멈춤({a if a == b else a + '~' + b}) 펼치기"
     else:
         summ = pre + "멈춤 0번 펼치기"
-    return value, sub, summ, sp["rows"], f"{sp['kind']} {md(sp['d0'])} · {sp['days']}일 · 플레이스 {sp['n']}번 · 파워링크 {sw['n'] if sw else '?'}번"
+    return value, sub, summ, sp["rows"], (f"{sp['kind']} {md(sp['d0'])} · {sp['days']}일 · 플레이스 {sp['n']}번 · 파워링크 {sw['n'] if sw else '?'}번"
+                                          + (f" · {md(cut)}까지({md(gapday)} 빔)" if upto else ""))
 
 
 def check_budget_card(html, kw, bal_path, extra_dir):
