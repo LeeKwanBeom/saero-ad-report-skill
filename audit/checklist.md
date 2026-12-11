@@ -126,8 +126,8 @@ LeeKwanBeom/saero-pilates-report ← 배포본. index.html·service-worker.js·�
 git clone https://github.com/LeeKwanBeom/saero-ad-report-skill
 대상: SKILL.md(정본) / README.md / references/report-structure.md / references/css-and-layout.md /
 references/code-tab.md(Code 탭 실행 규약) / references/report-fetch.md / references/exclusion-ui.md /
-scripts/reportlib.py · archive.py · compute.py · apply.py · validate.py · compare.py · narrative_check.py · deploy.py · ingest.sh · precheck.sh · fetch_reports.py · exclusions.py · balance.py · leads.py · place.py · extras.py /
-tests/mutation_test.py · overflow_check.py · chart_check.py · test_fetch_reports.py · test_exclusions.py · test_ingest.py · test_deploy.py · test_apply.py · test_narrative_check.py · test_validate_07.py · test_compare_sections.py · test_balance.py · test_leads.py · test_place.py · section_compare.py · test_extras.py · xlsxfix.py · fixtures/ /
+scripts/reportlib.py · archive.py · compute.py · apply.py · validate.py · compare.py · narrative_check.py · deploy.py · ingest.sh · precheck.sh · fetch_reports.py · exclusions.py · balance.py · leads.py · place.py · extras.py · round_metrics.py /
+tests/mutation_test.py · overflow_check.py · chart_check.py · test_fetch_reports.py · test_exclusions.py · test_ingest.py · test_deploy.py · test_apply.py · test_narrative_check.py · test_validate_07.py · test_compare_sections.py · test_balance.py · test_leads.py · test_place.py · section_compare.py · test_extras.py · xlsxfix.py · test_round_metrics.py · fixtures/ /
 config/report-config.json(스크립트가 읽는 설정, 없으면 즉시 종료) / data/YYYY-MM/ 4종씩 / .gitignore / .gitattributes /
 local/(진입 스킬·로컬 CLAUDE.md·질문 다듬기 스킬 정본 사본) / audit/exclusions.csv(registry) / audit/place-checklist.csv(플레이스 체크리스트 — 첫 실사용 뒤) / audit/last-audit.md / audit/checklist.md(이 파일)
 실제 ls 결과가 이 목록과 다르면 그것부터 알려줄 것.
@@ -401,7 +401,7 @@ CDN 캐시(max-age 600)일 수 있으니 10분 뒤 한 번 더 보고, 그래도
 - **문구 교체는 지목된 곳이 아니라 파일 전체 검색으로.** 고치기 전에 옛 문구의 핵심 어절로 SKILL.md·references 2종·
   checklist.md·last-audit.md를 grep해 전부 찾아 고치고, 고친 뒤 같은 grep을 다시 돌려 남은 것을 확인한다.
 - **직전 세션의 판단을 결론으로 받지 마라.** 인계 문서·기준선은 입력물이지 확정이 아니다. 각 항목을 실물에서 다시 판정한다.
-- **효율 기준선(개정안 8)**: 갱신 회차 기록에 벽시계·도구 호출 수·즉석 코드 줄 수 3개를 매번 적는다(양식은 SKILL.md 8단계).
+- **효율 기준선(개정안 8)**: 갱신 회차 기록에 벽시계·답 대기 분·도구 호출 수·즉석 코드 줄 수 4칸을 매번 적는다(양식은 SKILL.md 8단계 — 2026-12-11 꼴 고정, 회차 지표는 `scripts/round_metrics.py`).
   진단 회차는 재현 시험의 같은 3항목을 "효율 기준선"으로 남긴다.
 
 [이 점검표 자체도 점검 대상이다]
