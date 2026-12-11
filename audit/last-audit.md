@@ -75,6 +75,32 @@ propose 창 2026-12-10~2026-12-10 · 등록 미룸(사용자): 아니오
 
 ---
 
+## 개선 U1 검증 기록(회차 1, 2026-12-11)
+
+**판정: 다음 단계로 가도 된다 — 막음 0건.** 이 절은 운영 회차 절이 아니다(병합 때 위 구현 기록 절과 함께 옮긴다). 대상 `28e6191`(코드 `08320e4` · 기준 `64d7fc1` = origin/main) · 조정 Sonnet 5.5 · 에이전트 3(시험 재실행 Haiku 5.5 · 셈 반박 Sonnet 5.5 · 운영 글 Sonnet 5.5) · Opus 0 · 고친 것 0 · 외부 쓰기 0 · push 0. 보고 전문 `D:\saero-verify\saero-ad-report_검증_하루예산U1_회차1_2026-12-11.md`(저장소 밖).
+
+**완료 기준** ① ~ ⑧ · 목업 글 · 리허설 모두 참.
+- ① ② ④ ⑤ — test_apply 76 OK(skip 1). 별도 기대값 함수와 시드 고정 8,000건 일치 · 규칙 한 자리(compute · validate · 둘 다)를 되돌린 사본은 시험 FAIL.
+- ③ — 작업 세션의 "카드 자리만 실데이터" 방법으로 참이라 할 수 있다: budget_card 가 합본에서 쓰는 것은 집계 끝날 하나 · 바뀐 계산은 ce < 집계 끝날 갈래 뒤. 덧확인으로 12/10 재구성 입력의 옛 / 새 코드 산출 바이트 같음(카드 블록 = 12/10 배포본).
+- ⑥ — mutation_test 커버리지 32/32 · SKIP 0 · 12/11 산출 변조 26가지 모두 24b FAIL + compare DIFF.
+- ⑦ — overflow 360 / 390 / 430 넘침 0 · chart_check(`--base` 없이) 카드 줄 전부 PASS(FAIL 2 = 인쇄 390 01 · 06 PDF, U1 전 운영 12/11 판에도 같음).
+- ⑧ — code-tab 4절 ⓐ · ⓑ 새 행 · section_compare 사본 PASS · 표시 줄 grep 0 · SKILL.md · local · deploy · exclusions · precheck diff 0.
+- 리허설 — 12/11 사본 재실행 `[주의]` 줄 · 카드 글 · validate 32/32 · compare OK 107 / DIFF 0 · 도장 `cdb82ca4` 기록과 같음.
+
+**이월**
+- code-tab ㉢ 질문의 "(옛 꼴은 '확인 못 함')" — 비교 왼쪽은 전날 배포본이라 보통 숫자가 다 있는 카드.
+- ④ 갈래 summary 꼬리 "· 그 뒤 하루예산 변경 줄 있음" 은 목업에 없던 공개 글 · 이 갈래는 보류 없이 자동 배포.
+- SKILL.md 291 · 293 · 676행 · report-structure.md 42 · 382 · 385행 옛 문장 · checklist [의도된 동작] 34 갱신.
+- ce = 집계 끝날 + 1 시험 없음(코드는 옳음).
+- ㉢ 는 문서 장치뿐(8단계 양식에 표시 줄 없음 · "맨 앞" 뜻 흐림 — 잘못 쓰면 한 번 더 묻는 쪽).
+- 병합 때 운영 폴더 pull 먼저(첫 회차가 곧 하루 빔이면 pull 전 옛 글로 갈 수 있음) · 병합 기록에서 첫 배포 표시 줄 글로 줄을 시작하지 않는다.
+- 인쇄 390 01 · 06 PDF FAIL 은 `--base` 없이도 남 — "집계 일수가 달라" 설명은 이 둘의 원인이 아님.
+- [기존 · 요란 · 합성] validate changed() 줄 끝 공백 · 같은 분 중복 멈춤 줄의 다른 설정 값 → 24b FAIL. [기존 · 정상 흐름 밖] 기록 구간이 집계 끝날 뒤에서 시작하면 "뒤 0일 중 1번".
+
+**근거 명령**: `"$PY" tests/test_apply.py` · 12/11 사본으로 compute → apply → `scripts/precheck.sh` · `tests/mutation_test.py` · `tests/overflow_check.py` · `tests/chart_check.py` · `tests/section_compare.py … --sections 1 --extra top`(검증 clone `work/`).
+
+---
+
 ## 개선 탐색 기준선(리포트 스킬 개선, 2026-12-11)
 
 ① 탐색 · 설계만(읽기 전용 · 외부 쓰기 0 · 검색광고 API 호출 0 · fetch_reports 실행 0 · 운영 폴더 쓰기 0). 전문: `D:\saero\saero-ad-report_스킬개선_탐색_2026-12-11.md`(저장소 밖). 에이전트 5(탐색 3 · 반박 검토자 2) · 하위 토큰 약 150만.
