@@ -109,6 +109,8 @@ py_compile scripts/ · tests/ 33파일 OK · bash -n 2 OK · test_apply 73 OK(sk
 
 **근거 명령** — `"$PY" tests/test_round_metrics.py` · `"$PY" scripts/round_metrics.py --audit audit/last-audit.md --until 2026-12-11 --detail` · `--audit D:/saero/saero-ad-report-skill/audit/last-audit.md`(읽기만) · `git diff 64d7fc1..HEAD -- SKILL.md audit/checklist.md audit/last-audit.md` · `work/v_run/confirm.py`(다름 1 · 6 · 7 원문 · 변조 · 머리 양식 · gitignore).
 
+**⑥ 병합**(부모 · 2026-12-11 14:5x KST): 사용자 "이대로 병합"(이월 6줄은 다음 개선 회차) → "지금 병합"(12/12 운영 회차를 기다리지 않음 — U6 는 리포트 출력 0 변경, 운영에 닿는 것은 효율 줄 꼴뿐) · origin main `64d7fc1` → 이 줄이 든 커밋(앞으로 감기) · 병합 뒤 운영 폴더 `pull --ff-only` 는 사용자 · 병합 뒤 첫 운영 회차의 효율 줄이 새 꼴인지는 이월 4 그대로.
+
 ---
 
 ## 개선 탐색 기준선(리포트 스킬 개선, 2026-12-11)
