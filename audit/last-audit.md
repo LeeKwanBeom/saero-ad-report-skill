@@ -136,6 +136,48 @@ Sonnet 5.5 · 에이전트 4(막음 반박 2 · 갈래 검토 · 문서 검토) 
 
 ---
 
+## 개선 U3 수정 기록(회차 1, 2026-12-11) · 브랜치 `feat-20261211-narrate-in`
+
+**사용자 답 원문**: "1번으로 수정"(1번 = 운영 글 그대로 갈래 추가) — 수정 지시문 `D:\saero\saero-ad-report_서술틀들이기U3_수정지시_회차1_2026-12-11.md`. 대상 `6ab9165`(HEAD = origin 확인 뒤 착수) · Opus 5.5 · xhigh(울트라 끔) · 에이전트 0 · 하위 토큰 0.
+운영 main 작업 폴더 쓰기 0(읽기 · `work\c103` · `c104` · `n1208.py` 를 작업 clone `work/` 로 복사만 — md5 d50d3c00 · db836bc8 · c5db36de, 운영 = 사본) · 외부 쓰기 0(네이버 0 · PUT 0 · 수집 · ingest · deploy 실행 0) ·
+공개 배포 저장소 raw GET 읽기 1번(`0e37a78` index.html → `work/pub/index_0e37a78.html` md5 4021532a · blob c6e1d07 = 12/8 갱신 회차 기록과 같음).
+코드 커밋 `6432a5f`(파일 6개 · +3021 −10) · 이 절의 기록 커밋 해시는 자기 참조라 적지 않는다(재clone 대조는 채팅 보고) · push 는 브랜치 `feat-20261211-narrate-in` 만(main push 0).
+
+**바꾼 것(막음 1)**
+- `scripts/narrate.py`: `prev_from_compute` 에 `"파워링크1위": P["04"]["rows"][1]["그룹"]` · blocks 04 갈래 — `prev["파워링크1위"] == pwr["그룹"]`(운영 n 스크립트 assert 꼴)이면 방향어 그대로|벌어짐|줄어듦(지금 그대로), 다르면 `비교 그룹 바뀜` →
+  04-desc `파워링크 CPC가 플레이스의 절반 이하 — {md}까지 격차 A → B배, 비교 그룹 바뀜`(운영 `n1208.py:85` · `n1021.py:70` 글과 바이트 같음 · 멈추지 않음). '전부 절반 이하' need 는 그대로(깨지면 멈춤) · 머리말 04-desc 줄에 갈래 한 구.
+- fixture: `narr_1210.json` · `narr_1211.json` 의 P 에 `04.rows`(운영 compute 사본 c105 · c106 그대로 — `work/u3_tools/mk_fixture.py` 로 다시 만들어 diff = P `04.rows` 추가뿐) ·
+  새 `narr_1208.json`(R = c104 · P = c103 · meta = 운영 n1208 META · expected = `0e37a78` 배포본 표지 26자리 — 같은 도구 · 26자리 전부 틀 출력과 같음).
+- `tests/test_narrate.py` 12 → 15: `test_1208_group_changed`(12/8 실제 입력 → 26자리 배포본과 바이트 같음 · 04-desc `… 2.57 → 3.40배, 비교 그룹 바뀜`) · `test_group_changed_synthetic`(12/11 입력에서 지난 회차 1위 그룹 이름만 바꿈 → 04-desc 만 `비교 그룹 바뀜`, 25자리 그대로) ·
+  `Stops.test_half_rule_broken_group_changed`(그룹 바뀐 날 절반을 넘으면 NarrateStop) · 회귀 check 에 끝말 대조(12/10 `그대로` · 12/11 `줄어듦`).
+- `references/report-structure.md` 04-desc 정의 줄: 방향어 자리 `<그대로|벌어짐|줄어듦|비교 그룹 바뀜>` + 1위 그룹이 지난 회차 `04.rows[1]` 과 다른 날의 꼴 한 줄. code-tab 4절 ⓑ 는 안 건드림(멈춤 갈래 아님).
+
+**시험**
+- test_narrate 15 OK · test_apply 73 OK(skip 1). 12/8 기대 글은 narrate 를 쓰지 않는 문자열 추출로도 배포본 26자리와 어긋남 0.
+- 음성 대조: 갈래 조건을 `if True` 로 지운 사본(스크래치 — 끝나고 지움) → `test_1208_group_changed` · `test_group_changed_synthetic` 2 FAIL(나머지 13 OK).
+
+**리허설**(작업 clone `work/reh1210` · `reh1211` — 같은 apply 출력 `applied.html` 에서 다시)
+- `n1210_u3.py` 68dfc6ab → **122d27fc** · `n1211_u3.py` e695dbe5 → **0aff3140**(두 배포본 그대로 · 표지 33 · 10번 4).
+- 12/11 precheck(15:45 KST · `work/reh1211/precheck_r1.log`): exit 0 · validate 32 PASS · compare OK 106 / DIFF 0 · 넘침 0 · narrative 표지 33 · 매회차 18 전부 교체 · 도장 0aff3140 · 122d27fc · full · 재계산 compute = c107 0b84622a.
+
+**자체 검토([검토 깊이 규칙] — "다음 단계로 가도 된다" · 막음 0)**
+- 막음 1 닫힘: 1위 그룹이 바뀐 날 틀이 방향어를 내던 길 → 운영 글 그대로(12/8 실제 입력 26자리 바이트 같음 · 음성 대조로 갈래 조건이 시험에 묶임). 그룹이 같은 날 글 불변(12/10 · 12/11 회귀 · 리허설 md5).
+- 완료 기준 ① 참(회귀 3쌍) · ② 참(입력 안 바꿈 · test_input_untouched) · ③ 참(Stops 8 — 그룹 바뀐 날 절반 깨짐 포함) · ④ 참(test_import) · ⑤ 참(compute · apply · compare · 승인 문구 불변 · 리허설 md5) · 리허설 참.
+- `prev_from_compute` 가 `04.rows[1]` 을 읽게 됨 — compute.json 에 늘 있는 키(c103 ~ c107 확인) · 없으면 KeyError/IndexError 로 요란한 멈춤(precheck 전 · PUT 0).
+- guard: 코드 커밋 `leads.py guard --staged --message-file` PASS.
+
+**이월(한 줄씩 — 막음 아님)**
+- `SKILL.md` 참고 스크립트 줄의 fixture 목록이 `narr_1210` · `narr_1211` 둘뿐(narr_1208 빠짐) · report-structure 서술 표지 표 04-desc 본보기는 `그대로` 하나 — 이번 지시 4(정의 줄) 밖이라 안 건드림.
+
+**재검증이 볼 것**
+- 막음 1: `git diff 6ab9165 -- scripts/narrate.py`(prev_from_compute 키 하나 · 04 갈래 if/else · 머리말 한 구) · 12/8 입력(R c104 · P c103 · n1208 META) → 04-desc = `0e37a78` 배포본(공개 배포 저장소 index.html 표지 안쪽 — 따로 추출)과 바이트 같음 ·
+  `"$PY" tests/test_narrate.py` 15 OK · 갈래 조건 지운 사본 → 2 FAIL.
+- fixture: 1210 · 1211 diff 가 P `04.rows` 추가뿐이고 그 값 = 운영 c105 · c106 의 04.rows · narr_1208 의 R · P · meta = 운영 c104 · c103 · n1208.py META.
+- 리허설: `work/reh121*` applied.html → `PYTHONPATH=<clone>/scripts n*_u3.py` → 122d27fc · 0aff3140 · 12/11 precheck 6단계 PASS.
+- 문서: report-structure.md 04-desc 정의 줄(둘째 줄 더함) · code-tab 4절 ⓑ 불변 · 검증 기록 이월 6줄 불변.
+
+---
+
 ## 개선 U6 구현 기록(회차 지표 도구, 2026-12-11) · 브랜치 `feat-20261211-metrics`
 
 작은 작업(Opus 5.5 · xhigh · 울트라 끔) · 작업 clone `D:\saero\feat-20261211-metrics`(origin/main `64d7fc1` 위 · `core.autocrlf=false`) · 지시문 `D:\saero\saero-ad-report_지표도구U6_작업지시_2026-12-11.md`.
