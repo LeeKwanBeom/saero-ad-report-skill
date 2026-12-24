@@ -293,7 +293,7 @@ last-audit "첫 적용 본보기"(판 J) · 사용자 결정 2026-10-23 오후: 
   `redeploy` 를 7단계 push 로 대신하기(push 는 "앞 PUT 이미 반영됨"으로 쓰기 0 — 재배포 0/1 로 셈) / 회차 머리에 live exit 0 없이 "배포 완료" 쓰기(guard K3 가 막는다)
 - 헤드리스 실행 · 같은 프로필 동시 실행(백그라운드 fetch 중 fetch 재호출 포함) · 크래시 수정이 없는 판(Desktop 사본 `68028c8`)으로 실행
 - 로그인 폼 입력 · 로그인 실패 산출물(`not_logged_in.*` png·aria·inventory) 열기
-- (추가 수집 — 2026-10-12) 추가 화면에서 허용 동작 밖 클릭(변경 이력 화면은 `다운로드` **하나** — `검색하기`·`열 맞춤 설정`·필터·기간 바꾸기 0) · config `history.url` 밖으로 이동 · 추가 보고서 형식을 세션이 저장·고치기(사용자 몫) /
+- (추가 수집 — 2026-10-12) 추가 화면에서 허용 동작 밖 클릭(변경 이력 화면은 `다운로드` **하나** · `--history-only` 는 사용자 인증 뒤 같은 `다운로드` 한 번 더 · 본인 인증 창의 단추·칸은 사용자만 — `검색하기`·`열 맞춤 설정`·필터·기간 바꾸기 0) · config `history.url` 밖으로 이동 · 추가 보고서 형식을 세션이 저장·고치기(사용자 몫) /
   변경 이력 엑셀·`summary_extra.json`·`[추가]` 로그·A `extra/debug/`·`partial/<날짜>-extra/` 에서 본 로그인 아이디(변경자 원문 · 화면 위쪽 아이디)를 last-audit·커밋 메시지·채팅·리포트에 옮기기(`<ID>` 로 가림) /
   추가 보관(`~/saero-fetch/extra-archive/`)·원장(`ledger.csv`·`covered.csv`)·`work/extra/` 를 손으로 쓰기·고치기·지우기(extras.py 만 — 원장은 추가만) / `<성공 폴더>/extra/` 의 파일을 ingest·`archive.py store` 에 넘기기 /
   운영 회차에 `SAERO_EXTRA_ARCHIVE`·`SAERO_LEDGER`·extras.py `--archive`·`--ledger` 로 경로 바꾸기(시험·리허설 전용)
