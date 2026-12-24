@@ -14,7 +14,7 @@
   tests/test_fetch_reports.py 전용 가짜 화면(2026-10-12 추가 수집 B). 광고주센터 도구 › 변경 이력 관리의 문구·흐름만 흉내 낸다(탐색 전문 2-3 · 사용자 캡처 11·18):
   기간 `YYYY.MM.DD. → YYYY.MM.DD.`(기본 = 오늘 포함 30일) · 필터 · `검색하기` · 표 위 `⤓ 다운로드` · `열 맞춤 설정`. 다운로드는 같은 폴더의 엑셀 파일을
   `이력 목록 YYYYMMDD HHMM.xlsx` 이름으로 받게 한다(형식 고르는 창 없음 — 사용자 실측). `검색하기`·`열 맞춤 설정`·필터를 누르면 화면이 FORBIDDEN_CLICKED 로 바뀐다
-  (코드는 `다운로드` 하나만 누른다). 쿼리: today=YYYY-MM-DD · hxlsx=<파일 이름>(기본 history-sample.xlsx) · hnodl=1(눌러도 다운로드 안 됨) ·
+  (코드는 `다운로드` 하나만 누른다). 쿼리: today=YYYY-MM-DD · hxlsx=<파일 이름>(기본 history-sample.xlsx) · hnodl=1(눌러도 다운로드 안 됨) · hauth=초(누르면 본인 인증 창 · 그 초 뒤 "사용자가 인증한 것"으로 닫힘 — 다운로드는 다시 눌러야 · 0 = 안 닫힘) ·
   hold=1(기간 끝이 어제 — 주소에 기간이 붙은 경우 재현) · hdup=1(`다운로드` 버튼 하나 더). 로그인 상태는 localStorage `saero_fixture_login`(목록 가짜 화면과 같음).
   config history.url 은 쿼리를 받지 않으므로(extras 설정 검사) 시험은 이 쿼리를 **목록 가짜 화면 주소**에 붙이고, 이 화면은 그것(localStorage `saero_fixture_q`)을 읽는다.
 -->
@@ -50,6 +50,7 @@
   ["search", "cols", "calendar"].forEach(id => document.getElementById(id).addEventListener("click", ev => {
     document.body.innerHTML = "<h1>FORBIDDEN_CLICKED " + ev.target.textContent + "</h1>";
   }));
+  let authed = false;
   function download() {
     if (q.get("hnodl") === "1") return;
     const a = document.createElement("a");
@@ -57,7 +58,19 @@
     a.download = `이력 목록 ${TODAY.getFullYear()}${pad(TODAY.getMonth()+1)}${pad(TODAY.getDate())} 0130.xlsx`;
     document.body.appendChild(a); a.click(); a.remove();
   }
-  document.getElementById("dl").addEventListener("click", download);
+  document.getElementById("dl").addEventListener("click", () => {
+    fetch("history-fixture.html?user=tester01").catch(() => {});
+    if (q.has("hauth") && !authed) {
+      const m = document.createElement("div");
+      m.innerHTML = "<h2>회원 정보 인증</h2><span>te******@example.test</span> <button>인증번호 요청</button> <button>취소</button> <button>다음</button>";
+      m.querySelectorAll("button").forEach(b => b.addEventListener("click", () => { document.body.innerHTML = "<h1>FORBIDDEN_CLICKED</h1>"; }));
+      document.body.appendChild(m);
+      const s = Number(q.get("hauth"));
+      if (s > 0) setTimeout(() => { authed = true; m.remove(); }, 1000 * s);
+      return;
+    }
+    download();
+  });
   if (q.get("hdup") === "1") {
     const b = document.createElement("button"); b.textContent = "다운로드"; b.addEventListener("click", download);
     document.getElementById("dup").appendChild(b);

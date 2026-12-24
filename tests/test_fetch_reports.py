@@ -883,6 +883,40 @@ class ExtrasBrowserTests(unittest.TestCase):
         self.assertEqual(sorted(os.listdir(os.path.join(day, "extra"))), sorted(["summary_extra.json", "debug"]))   # 통과 0 → 파일 0(실패 컷만)
         self.assertEqual(sorted(f for f in os.listdir(os.path.join(dl, "partial", "2026-09-28-extra")) if f.endswith(".csv")), ["연령대 보고서,2580077.csv"])
 
+    def test_x2b_daily_auth_needed_moves_on(self):
+        """2026-12-24 — 매일 수집에서 본인 인증 창이 뜨면 기다리지 않고 이유를 적고 넘어간다 · 인증 창의 단추는 누르지 않는다."""
+        rf, dl = self.rf("2b", "", "hauth=0")
+        code, out = self.run_fetch(rf)
+        day = self.four_ok(dl, code, out)
+        self.assertIn("변경이력 실패(본인 인증 필요 — 자리에 있을 때 --history-only)", self.tail_lines_ok(out))
+        h = load_json(os.path.join(day, "extra", "summary_extra.json"))["history"]
+        self.assertLess(h["watch"]["wait_sec"], 5)
+        self.assertEqual(out.count("[변경이력] 클릭"), 2)                             # 클릭 download 1 + '클릭 뒤' 요약 1
+        self.no_id(dl)
+
+    def test_x2c_history_only_waits_for_user_auth(self):
+        """--history-only — 사용자가 인증하면(가짜 2초) `다운로드` 를 한 번 더 눌러 받는다 · 다른 보고서 0 · 인증 없으면 exit 2."""
+        for tag, q, want, clicks in (("2c", "hauth=2", 0, 2), ("2d", "hauth=0", 2, 1), ("2e", "", 0, 1)):
+            with self.subTest(tag=tag):
+                rf, dl = self.rf(tag, "", q)
+                rf["timeout_sec"]["auth"] = 5
+                buf = io.StringIO()
+                with redirect_stdout(buf):
+                    if not os.path.isdir(os.path.join(self.tmp, "prof", "Default")):
+                        F.cmd_login(rf, headless=True)
+                    code = F.cmd_history(rf, D(2026, 9, 28), headless=True)
+                out = buf.getvalue()
+                self.assertEqual(code, want, out)
+                self.assertEqual(out.count("클릭 download"), clicks, out)
+                self.assertNotIn("클릭 open_report", out)
+                xdir = os.path.join(dl, "history-only", "2026-09-28", "extra")
+                self.assertEqual(sorted(os.listdir(xdir)), sorted((["변경이력.csv"] if want == 0 else []) + ["summary_extra.json"]))
+                self.assertFalse(os.path.exists(os.path.join(dl, "2026-09-28")))
+                self.no_id(dl)
+
+    def test_mask_ids(self):
+        self.assertEqual(F.mask_ids("tester01:naver 님 다운로드 실패(500)"), "<ID> 님 다운로드 실패(500)")
+
     def test_x3_forbidden_blocks_extras_only(self):
         """기준 2·8 — 추가 화면의 금지 문구 요소 → 클릭 0 · SystemExit 는 추가만 멈춤(나머지 건너뜀) · exit 0 · `[FAIL]` 줄 0."""
         rf, dl = self.rf("3", "xforbid=성별 보고서")

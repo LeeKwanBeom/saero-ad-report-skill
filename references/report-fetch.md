@@ -79,6 +79,11 @@ cd /d/saero/saero-ad-report-skill && export PY=/d/saero/.venv/Scripts/python.exe
   `history`{`kind` · `url`(쿼리 없음 · `list_url` 과 같은 출처) · `columns`(엑셀 머리줄 원문) · `actor_rules` · `ledger` · `show` · `show_system` · `max_rows`}. **설정 오류**(이름·종류가 4개와 겹침 · 종류끼리 접두 ·
   이름에 `forbidden_actions` 낱말 · columns·dim 없음 · URL 없음/쿼리/다른 출처 · 꼴)는 `fetch_config` 가 맨 위에 `[주의] extras 설정: <이유> — 추가 수집 끔(4개는 그대로)` 을 찍고 추가만 끈다 —
   SystemExit 0(S0 블록의 `fetch_config()` 도) · 끝 줄 `[PASS] … · 추가: 꺼짐(extras 설정 오류 — 맨 위 [주의] 줄)`.
+- **본인 인증(2026-12-24 확인)**: 11/27 무렵부터 `다운로드` 를 누르면 `회원 정보 인증` 창(이메일·휴대전화 인증번호)이 뜬다. 인증은 사용자만 한다(코드·세션은 누르지도 입력하지도 않는다). 인증이 끝나도 다운로드는 이어지지 않아 `다운로드` 를 한 번 더 눌러야 한다.
+  매일 수집은 창이 뜨면 기다리지 않고 `변경이력 실패(본인 인증 필요 — 자리에 있을 때 --history-only)` 로 넘어간다(4개·성별·연령대·exit 그대로).
+  **변경 이력만 받기**: 사용자가 자리에 있을 때 `"$PY" scripts/fetch_reports.py --history-only`(run_in_background · 창에서 사용자가 인증 · 최대 `timeout_sec.auth` 600초 · 인증 뒤 코드가 `다운로드` 를 한 번 더 누름) →
+  `<download_dir>/history-only/<날짜>/extra/` → 출력의 `다음:` 줄대로 `extras.py store`(성별·연령대 `이번 수집 없음` [주의]는 정상). exit 0 = 받음 · 2 = 못 받음 · 1 = 로그인·설정. 화면이 최근 30일이라 주 1회면 구멍이 없다(늦어도 기록 구간 끝 + 30일 전).
+  클릭 뒤 관찰 기록은 `summary_extra.json` `history.watch`(요청 경로·상태·초·안내 문구 — 쿼리·본문·아이디 0).
 - `--dry-run`: 할 일 표 뒤에 추가 표(`| A1 | 성별 보고서 | 성별 | 예(매일 · `이번달` 시작~끝) | <성공 폴더>/extra/ | 보관 끝 YYYY.MM.DD.·보관본 없음 |` · `| B | 변경 이력(<url>) | 변경이력 | 예(매일 · 화면 기본 30일 · 끝 = 오늘) | …/extra/변경이력.csv | 원장 N줄 · 마지막 날 · 기록 구간 끝 (경로) |`) —
   브라우저 0 · 폴더 0 · 보관·원장은 읽기만.
 - 그 뒤(1x — `scripts/extras.py`, 저장소 밖): `store "<성공 폴더>/extra"`(summary_extra 의 받음만 — A → `<archive_dir>/YYYY-MM/<종류>.csv` 정확한 이름 하나 · 두 달 걸침·끝이 보관본보다 이른 파일·2행·이름 다름은 거부(`[주의]` — 보관본 그대로) ·
@@ -98,6 +103,7 @@ cd /d/saero/saero-ad-report-skill && export PY=/d/saero/.venv/Scripts/python.exe
 | `… 클릭 실패: TimeoutError: 요소 비활성(disabled)` / `다른 요소가 가림` / `보이지 않음` | 클릭은 `timeout_sec.click`(15초)만 기다리고 원인을 적는다. 비활성은 화면 상태(예: 결과가 아직 없음), 가림은 팝업·공지가 떠 있는 것 — 세션이 `summary.json`의 `error_detail`(Playwright 호출 로그)과 `debug/`를 직접 읽는다 |
 | **크래시 = 프로필 다운로드 기록**: 같은 프로필 2회째 실행부터 `다운로드` 순간 크롬 창이 꺼짐(0xC0000005) → `TargetClosedError: … has been closed`, 나머지 보고서 `링크 없음` | 원인은 프로필 다운로드 기록에 남은 **이미 지워진 Playwright 임시 파일 경로**(검증 보고 2026-09-28 — 그 기록만 지우면 정상, 번들 헤드리스는 기록을 안 남김). 실행마다 브라우저를 띄우기 전에 `clean_download_history`가 `Default/History`(없으면 프로필 바로 밑 `History`)에서 **파일이 없는 기록만** 지우고 콘솔·`summary.json` `steps`에 `[profile] 다운로드 기록 정리: 파일 없는 기록 N건 삭제 …`를 남긴다(실제 파일이 있는 기록은 유지). `[WARN] 프로필 정리: … 브라우저가 떠 있음`/`잠김`이면 이 프로필로 뜬 크롬 창을 모두 닫고 다시 실행 |
 | `보고서 화면(돌아가기 버튼)이 뜨지 않음` · `기간을 읽지 못함` · `프리셋 … 없음` · `확인/조회하기/다운로드 버튼을 찾지 못함` · `다운로드가 시작되지 않음` | **화면 변경**: 세션이 `partial/<날짜>/summary.json`을 **재실행 전에** 직접 읽고(재실행이 partial을 지운다) 원인을 보고 → 사용자가 정하면 `--debug`로 다시 돌려 세션이 `debug/`(png·`.aria.txt`·`.inventory.json`)를 직접 읽는다 → 문구·순서를 고친다(config `period_opener`·`download_menu_item`·`allowed_actions` 값으로 고칠 수 있는 범위면 config만). 로그인 실패 산출물(`not_logged_in.*`)은 열지 않는다(자동 채움 입력값이 담길 수 있음) · 변경 이력 화면 컷도 열지 않는다(B 는 컷을 찍지 않는다 — 있으면 코드가 바뀐 것, 변경자 아이디가 보인다) |
+| `변경이력 실패(본인 인증 필요 …)` | 정상(4-1절 본인 인증) — 멈추지 않는다. 기록 구간 끝이 일주일 넘게 묵었으면 끝 보고에 "자리에 계실 때 변경 이력 받기" 한 줄 |
 | `[추가] …` 줄 · 끝 줄 `· 추가: <종류> 실패(<원인>)`·`차단(<원인>) — 나머지 건너뜀`·`예외(<종류>) — 나머지 건너뜀`(2026-10-12 — exit 은 4개로, 0) | 멈추지 않는다(4개는 그대로 1단계로). 원인은 `<성공 폴더>/extra/summary_extra.json`(`reports[].error`·`history.error`·`blocked`)과 `[추가]` 줄로 본다. A 는 4개와 같은 대처(위 행들 — 컷은 `extra/debug/`), B 의 `` `다운로드` 후보 N개 — 1개여야 `` · `화면 기간 … 끝이 오늘 … 이 아님` · `엑셀 확인 실패: 엑셀 머리줄이 config history.columns 와 다름(…)` 은 화면·파일 꼴이 바뀐 신호 — config `extras` 값으로 고칠 범위면 config 만(설계 회차) |
 
 | 위로도 셀렉터가 안 잡히면(왕복 3회) | 로그인된 전용 프로필로 **녹화**하고 세션이 그 파일을 읽는다(녹화 중 **로그인·비밀번호 입력 금지**, 이미 로그인된 프로필이라 필요 없다): |

@@ -186,6 +186,7 @@
     "timeout_sec": {
       "page": 40,
       "download": 90,
+      "auth": 600,
       "login": 600,
       "click": 15
     },

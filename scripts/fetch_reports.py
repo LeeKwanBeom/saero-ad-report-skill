@@ -79,8 +79,9 @@ HEAD_RE = re.compile(r"\((\d{4})\.(\d{2})\.(\d{2})\.~(\d{4})\.(\d{2})\.(\d{2})\.
 DATE_RE = re.compile(r"(\d{4})\.(\d{2})\.(\d{2})\.?")  # 읽기용 — 끝 점은 있어도 없어도(왕복 1: 실물 표기 미확정)
 RANGE_RE = re.compile(r"\d{4}\.\d{2}\.\d{2}\.?\s*(?:→|~|-|–|—|>)?\s*\d{4}\.\d{2}\.\d{2}\.?")  # 화살표가 아이콘이면 구분자 없이 붙는다
 DATED = ("키워드", "검색어", "상세지역")  # `일별` 컬럼이 있는 종류(시간대별은 없다)
+AUTH_TEXT = "회원 정보 인증"  # 변경 이력 `다운로드` 뒤 뜨는 본인 인증 창의 제목(사용자 캡처 2026-12-24)
 ACTIONS = ("open_report", "open_period", "preset", "confirm", "query", "download", "back")  # 코드가 아는 동작 전부
-DEFAULT_TIMEOUTS = {"page": 40, "download": 90, "login": 600, "click": 15}  # click = 클릭 가능(보임·활성·정지)해질 때까지 기다리는 초
+DEFAULT_TIMEOUTS = {"page": 40, "download": 90, "auth": 600, "login": 600, "click": 15}  # click = 클릭 가능(보임·활성·정지)해질 때까지 기다리는 초
 
 
 # ---------------------------------------------------------------- config·계획
@@ -983,6 +984,40 @@ def cmd_fetch(rf, today, prev_dir=None, debug=False, headless=False):
                 print(f"[주의] 브라우저 닫기 예외({type(ex).__name__}: {str(ex).splitlines()[0][:120] if str(ex) else ''}) — 4개 결과·종료 코드는 그대로")
 
 
+def cmd_history(rf, today, headless=False):
+    """변경 이력만 받기(2026-12-24 — 사용자가 자리에 있을 때). 4개·성별·연령대는 열지 않는다. 본인 인증 창이 뜨면 사용자가 직접 인증할 때까지 기다린다(입력 0).
+    저장 = `<download_dir>/history-only/<날짜>/extra/` — 그날의 성공 폴더와 섞지 않는다(run_extras 가 그날 extra/ 를 새로 만들기 때문). exit 0 = 받음 · 2 = 못 받음 · 1 = 로그인·설정."""
+    if not (rf.get("extras") and rf["extras"]["history"]):
+        print("[FAIL] config report_fetch.extras.history 가 없거나 꺼져 있음")
+        return 1
+    rf = {**rf, "extras": {**rf["extras"], "reports": {}}}
+    plan = make_plan(rf, today)
+    base = os.path.join(rf["download_dir"], "history-only")
+    plan.update(day_dir=os.path.join(base, plan["today"]), stage_dir=os.path.join(base, "partial", plan["today"]))
+    sync_playwright, _ = _playwright()
+    clean_download_history(rf["profile_dir"])
+    with sync_playwright() as p:
+        ctx, _browser = launch(p, rf, headless)
+        try:
+            page = ctx.pages[0] if ctx.pages else ctx.new_page()
+            page.goto(rf["list_url"])
+            if not wait_until(lambda: at_list(page, rf), rf["timeout_sec"]["page"], step=1):
+                print("[FAIL] 목록 URL에 도달하지 못함 — 로그인 세션이 끝난 것 같습니다. `--login` 을 다시 실행하세요")
+                return 1
+            note = run_extras(page, rf, plan, [], False, wait_auth=True)
+        finally:
+            try:
+                ctx.close()
+            except Exception as ex:  # noqa: BLE001
+                print(f"[주의] 브라우저 닫기 예외({type(ex).__name__})")
+    xdir = os.path.join(plan["day_dir"], rf["extras"]["subdir"])
+    ok = os.path.exists(os.path.join(xdir, X.HISTORY_FILE))
+    print(f"[{'PASS' if ok else 'FAIL'}] 변경 이력만 받기 → {note}")
+    if ok:
+        print(f"다음: \"$PY\" scripts/extras.py store \"{xdir.replace(os.sep, '/')}\" (성별·연령대 `이번 수집 없음` [주의]는 정상)")
+    return 0 if ok else 2
+
+
 def finish_four(records, plan, rf, prev_dir, started, cleanup, browser, pw_version, log, log_lines):
     """② 4개 검사 → 교차 검사 → --prev 비교 → summary.json · 성공 폴더 이동 · `[PASS] 4개`·`다음:` 줄(또는 partial · `[FAIL] 4개 중 …`). 브라우저와 무관.
     반환 (종료 코드 0|2, 검사 결과 목록)."""
@@ -1082,7 +1117,64 @@ def visible_named(page, label):
     return []
 
 
-def fetch_history(page, rf, ex, today, stage, log):
+def mask_ids(text):
+    """로그에 남길 글에서 로그인 아이디가 될 수 있는 것(영문·숫자 5자 이상 토막)을 `<ID>` 로 — 한글 안내 문구만 남긴다."""
+    return re.sub(r"[A-Za-z0-9][A-Za-z0-9_.@:-]{4,}", "<ID>", " ".join(str(text or "").split()))
+
+
+class ClickWatch:
+    """변경 이력 `다운로드` 클릭 뒤 일어난 일의 관찰 기록(읽기만 — 클릭·요청 0). 요청은 경로·상태·걸린 초만(쿼리·본문·머리글 0),
+    네이티브 창은 Playwright 기본과 같이 닫고 문구만(`mask_ids`), 새 탭은 개수만. 2026-12-24 — 실패가 이어져도 원인 단서가 남지 않던 것."""
+
+    def __init__(self, page):
+        self.page, self.t0, self.reqs, self.notes = page, time.time(), [], []
+        self.handlers = [("request", self._request), ("response", self._response), ("requestfailed", self._failed),
+                         ("dialog", self._dialog), ("popup", lambda _p: self.notes.append(f"새 탭 {self._sec()}초"))]
+        for ev, fn in self.handlers:
+            page.on(ev, fn)
+
+    def _sec(self):
+        return round(time.time() - self.t0, 1)
+
+    def _request(self, r):
+        if r.resource_type in ("xhr", "fetch", "document"):
+            path = re.sub(r"[^/]*[@:%][^/]*", "<ID>", r.url.split("?")[0].split("#")[0].split("://", 1)[-1])
+            self.reqs.append({"req": r, "method": r.method, "path": path[:160], "at": self._sec(), "status": None, "sec": None})
+
+    def _end(self, r, status):
+        for q in self.reqs:
+            if q["req"] is r or q["req"] == r:
+                q.update(status=status, sec=round(self._sec() - q["at"], 1))
+
+    def _response(self, resp):
+        self._end(resp.request, resp.status)
+
+    def _failed(self, r):
+        self._end(r, "실패 " + str(r.failure or "")[:60])
+
+    def _dialog(self, d):
+        self.notes.append(f"창({d.type}) {self._sec()}초: {mask_ids(d.message)[:120]}")
+        d.dismiss()
+
+    def stop(self):
+        for ev, fn in self.handlers:
+            try:
+                self.page.remove_listener(ev, fn)
+            except Exception:
+                pass
+        try:   # 화면 안내(토스트·대화 상자) — 표 줄은 읽지 않는다
+            boxes = self.page.locator("[role=alert], [role=dialog], [role=alertdialog], [role=status]")
+            for i in range(min(boxes.count(), 5)):
+                if boxes.nth(i).is_visible():
+                    t = mask_ids(boxes.nth(i).inner_text())[:160]
+                    if t:
+                        self.notes.append("안내: " + t)
+        except Exception:
+            pass
+        return {"wait_sec": self._sec(), "requests": [{k: v for k, v in q.items() if k != "req"} for q in self.reqs[:30]], "notes": self.notes[:10]}
+
+
+def fetch_history(page, rf, ex, today, stage, log, wait_auth=False):
     """B — 변경 이력 관리 화면: `page.goto(config history.url)`(그 밖 이동 0) → 기간 읽기(끝 = 오늘) → **`다운로드` 하나만 클릭**(click_allowed 'download' —
     `검색하기`·`열 맞춤 설정`·필터는 누르지 않는다 · 후보가 2개 이상이면 실패) → 엑셀 저장 → 표준 라이브러리로 읽어 머리줄 = config columns 확인 →
     **변경자 원문은 주체 낱말로 바꾸고 버린 정리본** `<stage>/변경이력.csv` → 아이디가 든 엑셀은 지운다. 스크린샷·접근성 트리 0(B-5 — 원인은 문구로만)."""
@@ -1107,15 +1199,62 @@ def fetch_history(page, rf, ex, today, stage, log):
     if len(cands) != 1:
         rec["error"] = f"`{label}` 후보 {len(cands)}개 — 1개여야(클릭하지 않음)"
         return rec
+    # 2026-11-27 무렵부터 `다운로드` 를 누르면 네이버가 본인 인증(AUTH_TEXT 창)을 요구한다. 인증은 사용자만 한다 — 코드는 창을 알아보기만 한다.
+    # 인증이 끝나도 다운로드는 저절로 이어지지 않는다(12-24 실측) → 창이 닫히면 같은 `다운로드` 를 한 번만 더 누른다.
+    got, on_dl = [], lambda d: got.append(d)
+    say = lambda m: log(f"[{h['kind']}] {m}")   # noqa: E731
+    asking = lambda: bool(visible_named(page, AUTH_TEXT))   # noqa: E731
+
+    def poll(pred, sec):
+        end = time.time() + sec
+        while time.time() < end:
+            if pred():
+                return True
+            page.wait_for_timeout(300)   # 기다리는 동안 Playwright 이벤트(download)가 들어온다
+        return bool(pred())
+
+    watch = ClickWatch(page)
+    page.on("download", on_dl)
     try:
-        with page.expect_download(timeout=T["download"] * 1000) as dl_info:
-            click_allowed("download", cands[0], rf, lambda m: log(f"[{h['kind']}] {m}"))
-        download = dl_info.value
+        click_allowed("download", cands[0], rf, say)
+        poll(lambda: got or asking(), T["download"])
+        if not got and asking():
+            rec["auth"] = "필요"
+            if not wait_auth:
+                rec["error"] = "본인 인증 필요 — 자리에 있을 때 --history-only"
+                return rec
+            say(f"본인 인증 창이 떴습니다 — 창에서 직접 인증하세요(최대 {T['auth'] // 60}분). 이 스크립트는 아무것도 입력하지 않습니다.")
+            if not poll(lambda: got or not asking(), T["auth"]):
+                rec["error"] = "본인 인증을 기다리다 시간 초과"
+                return rec
+            page.wait_for_timeout(2000)   # 인증 뒤 표를 다시 읽는 동안
+            if not got:
+                again = visible_named(page, label)
+                if len(again) != 1:
+                    rec["error"] = f"인증 뒤 `{label}` 후보 {len(again)}개 — 1개여야(클릭하지 않음)"
+                    return rec
+                click_allowed("download", again[0], rf, say)
+                poll(lambda: got or asking(), T["download"])
+            if not got and asking():
+                rec["error"] = "본인 인증이 끝나지 않음(취소했거나 다시 요구됨)"
+                return rec
+            rec["auth"] = "끝남"
+        if not got:
+            rec["error"] = f"다운로드가 시작되지 않음({T['download']}초)"
+            return rec
+        download = got[0]
     except SystemExit:
         raise
     except Exception as ex2:
         rec["error"] = f"다운로드가 시작되지 않음({click_reason(ex2)})"
         return rec
+    finally:
+        try:
+            page.remove_listener("download", on_dl)
+        except Exception:
+            pass
+        rec["watch"] = watch.stop()
+        say(f"클릭 뒤 {rec['watch']['wait_sec']}초 · 요청 {len(rec['watch']['requests'])}개" + "".join(f" · {n}" for n in rec["watch"]["notes"]))
     xlsx = os.path.join(stage, "history-download.xlsx")
     try:
         download.save_as(xlsx)
@@ -1138,7 +1277,7 @@ def fetch_history(page, rf, ex, today, stage, log):
     return rec
 
 
-def run_extras(page, rf, plan, four_checks, debug):
+def run_extras(page, rf, plan, four_checks, debug, wait_auth=False):
     """③ 추가 수집 — A 보고서(목록 이름 링크 · fetch_one 그대로) → B 변경 이력. 임시 = partial/<날짜>-extra/(A-2 — 4개 partial 을 되살리지 않음),
     검사 통과 파일만 <성공 폴더>/<subdir>/ 로 옮기고(X-4) 끝에 summary_extra.json. 금지 문구 차단(SystemExit)·예외·브라우저 꺼짐은 **추가만 멈춘다**
     (클릭을 더 하지 않음). 출력 줄은 전부 `[추가]` 머리(A-4). 반환 = 끝 줄 `· 추가: …` 글."""
@@ -1207,7 +1346,7 @@ def run_extras(page, rf, plan, four_checks, debug):
             if page.is_closed():
                 raise RuntimeError("브라우저 페이지가 닫힘")
             try:
-                hrec = fetch_history(page, rf, ex, plan_today(plan), stage, xlog)
+                hrec = fetch_history(page, rf, ex, plan_today(plan), stage, xlog, wait_auth)
             except SystemExit:
                 raise
             except Exception as e2:
@@ -1285,6 +1424,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description="네이버 광고주센터 다차원 보고서 4개 자동 다운로드(PC 전용, Playwright)")
     ap.add_argument("--dry-run", action="store_true", help="브라우저 0 — 할 일 표만")
     ap.add_argument("--login", action="store_true", help="전용 프로필로 창을 띄우고 사용자가 직접 로그인할 때까지 기다림(폼 입력 0)")
+    ap.add_argument("--history-only", action="store_true", help="변경 이력만 받기 — 본인 인증 창이 뜨면 사용자가 직접 인증할 때까지 기다림")
     ap.add_argument("--debug", action="store_true", help="단계마다 스크린샷을 저장 폴더 debug/에")
     ap.add_argument("--prev", metavar="폴더", help="직전 4개 폴더 또는 저장소 data/YYYY-MM — 겹치는 날짜 일별 합계 비교(WARN)")
     ap.add_argument("--today", metavar="YYYY-MM-DD", help="기대 기간 계산 기준일(시험용, 기본 KST 오늘)")
@@ -1297,6 +1437,8 @@ def main(argv=None):
         return cmd_dry_run(rf, today)
     if a.login:
         return cmd_login(rf)
+    if a.history_only:
+        return cmd_history(rf, today)
     return cmd_fetch(rf, today, prev_dir=a.prev, debug=a.debug)
 
 
