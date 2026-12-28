@@ -71,7 +71,7 @@ echo "S0 $([ "$F" -eq 0 ] && echo PASS || echo FAIL)"; }
 | 4 | 배포본 받기(2-1 전에 당겨서, 읽기) | `"$PY" scripts/deploy.py fetch --out work/prev.html && cp work/prev.html work/index.html` → `"$PY" scripts/deploy.py public --file work/prev.html`(2026-10-11 공개 대조 — 무압축 GET 1 · API 0 · 자격 증명 0. 다르면 `[주의] 공개 사이트가 저장소 HEAD 와 다름 — 옛 실행이 덮었을 수 있다` — 멈추지 않고 그 줄의 `--seen <md5>`를 7 의 live 에) | ⓑ GET 실패 · public `[주의]`는 멈춤 아님 |
 | 5a | 계산만(쓰기 = `work/compute.json`) | `"$PY" scripts/compute.py work/combined --competitors-html work/prev.html -o work/compute.json` — 2-1 대조를 형식까지 같게 하려고 당긴다(교체는 5단계) | ⓑ |
 | 2-1 | 기간 대조 | `compute.json`의 `masthead` 문자열 ↔ `work/prev.html`의 `집계 기간<b>…</b>` | **같으면 ⓐ와 별개의 앞 질문 하나**(SKILL.md 2-1 문구) — 답에 따른 흐름은 표 아래 "2-1 같음" |
-| 3 | 제외 그룹 | 합본 키워드로 SKILL.md "제외 그룹 판정" 규칙(세션 판정) | 신규 후보 → ⓐ 묶음 |
+| 3 | 제외 그룹 | 합본 키워드로 SKILL.md "제외 그룹 판정" 규칙(세션 판정) · 이때 **조회** 한 번 `"$PY" scripts/digest.py --prev work/c<N-1>/compute.json`(2026-12-28 개선 U4 — 읽기 전용 · 표 아래 "조회") | 신규 후보 → ⓐ 묶음 |
 | 3a | 매출 작업 상태(읽기 — 쓰기 0) | `"$PY" scripts/leads.py status` → `STATUS ask5=yes\|no …`(지난주 = 합본 집계 끝 기준 다 찬 월~일 · 출력은 판정 낱말뿐 — `--numbers` 는 사용자가 물을 때만, 채팅에만) · `"$PY" scripts/place.py status` → `STATUS first=yes\|no ask7=<P 번호>\|none chat=N` | ask5=yes 면 ⓐ 에 (5) · 그 회차에 ask7 이 있으면 (7)도 · first=yes 면 C 첫 회 9항목은 **ⓐ 와 별도 메시지** · chat ≥ 1 이면 그 신호를 채팅으로 먼저(리포트에 또 적기 전 — 11번 작성 기준 5) |
 | 5-0a | 후보 | (권장) `"$PY" scripts/exclusions.py pull --key-file ~/naver-api.keys.json`(읽기 — registry `verified_at`이 바뀐다, 커밋은 5-0c, 5-0c가 없는 회차는 8단계에서 함께) → `"$PY" scripts/exclusions.py propose work/combined --since YYYY-MM-DD` — propose `--since` = 직전 배포 masthead 끝 + 1일(ISO). 직전 회차 기록이 "등록 미룸"이면 그 회차 propose 창 시작(lo) — 미룬 이름과 새 이름을 한 묶음으로 올린다(first_seen 필터 때문에 끝 + 1일로는 미룬 이름이 다시 안 오른다). 기본 창은 마지막 하루뿐이라 쓰지 않는다. 산출물은 `work/exclusions_proposal_<창시작>_<창끝>.md`·`_candidates.txt`·`_industry.txt`·`.md5`(출처 기록 — push가 대조), 빈 창이면 `[주의] 빈 창` | ⓑ registry 없음 |
 | ⓐ | **승인 묶음 한 번** | (1) 새 경쟁사 · (2) 애매 후보 · (3) 제외 그룹 · (4) 제외 검색어(propose 승인 문구 원문) 중 **해당하는 것만** 한 메시지. (1)~(4)·(5)·(7)이 모두 0일 때만 묻지 않는다((1)~(4)가 0 이고 (5)만 있으면 (5)·(7)만 한 메시지). 같은 메시지 끝에 **정보 질문**(승인 아님 — 4절): (5) 3a `leads.py status` 의 `(5) 질문:` 줄 그대로(ask5=yes 일 때만) · (7) `place.py status` 의 `(7) 질문` 줄(ask5=yes 이고 ask7 이 있을 때만) | (1)~(4)는 답을 기다린다 · (5)·(7)만 남은 질문이면 기다리지 않는다(4절) |
@@ -85,6 +85,11 @@ echo "S0 $([ "$F" -eq 0 ] && echo PASS || echo FAIL)"; }
 
 **3a·3b(매출 작업 A·C, 2026-10-10)는 매 회차**(2-1 같음 "다시 계산"·"미룬 등록만" 경로 포함 — 3 뒤에 3a, ⓐ 답 뒤에 3b). 3a 가 묻지 않으면 (5)·(7) 질문 0 · 3b 쓰기 0 이고 리포트 11번 장부·플레이스 행만 그 회차 compute 값으로 다시 쓴다.
 재개 판정: 장부·체크리스트에 그 주·그 바꿈 줄이 있으면 쓴 것(`leads.py status` · `place.py status` 로 읽는다 — 기억으로 판정하지 않는다).
+
+**조회(2026-12-28 개선 U4 — 읽기 전용: 파일 쓰기 0 · 네트워크 0)**: `scripts/digest.py` 가 지난 회차 → 이번 회차 값과 "이미 본 이름이 다시 나옴"을 찍는다(옛 `work/look<날짜>.py` 대신 — 날짜 · 폴더를 코드에서 고치지 않는다).
+`--prev` = 직전 회차 기록 '다음 회차' 줄의 지난 회차 compute(2-1 같음 "다시 계산"이면 지금보다 앞 기간의 것). 광고그룹 최근 3일 노출은 원숫자뿐이라 제외 그룹 판정은 지금처럼 세션이 한다.
+**ⓐ 를 묻기 전에 볼 것**: digest 의 '다시 나옴' 맨 위 보류 이름이 늘었거나 클릭이 붙었으면 (1)로 올린다 — propose 는 처음 나온 이름만 보여 줘 보류 이름의 추가 노출이 거기서는 안 보인다(12-28 회차가 이렇게 하나를 빠뜨렸다).
+`[FAIL] digest: <파일> — <까닭>`(exit 1)은 회차 멈춤이 아니다 — 그 파일을 바로잡아 다시 돌리고, 안 되면 두 compute.json 과 합본에서 직접 읽은 뒤 기록에 한 줄 남긴다.
 
 **재개·완료 판정은 대상의 현재 상태로 한다**(세션이 끊겼다 다시 시작할 때): 보관본 = `git fetch` 뒤 HEAD = origin/main(`ingest.sh`가 확인)이고 `git status --short -- data`가 빔 ·
 등록 = `exclusions.py verify --key-file ~/naver-api.keys.json --approved <이번 회차 propose(.md5) 뒤에 생긴 가장 최근 work/approved_*.txt>`(그런 파일이 없으면 이번 회차 실제 push는 POST 전 — 승인 파일은 pull 재검사를 통과한 뒤 첫 POST 전에 생긴다.
