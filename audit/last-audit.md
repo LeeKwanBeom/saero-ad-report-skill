@@ -339,6 +339,194 @@ propose 창 2026-12-10~2026-12-10 · 등록 미룸(사용자): 아니오
 
 ---
 
+## 개선 U3 구현 기록(서술 틀 들이기, 2026-12-11) · 브랜치 `feat-20261211-narrate-in`
+
+작은 작업 — 설계는 아래 "개선 탐색 기준선" 절 · 전문 `D:\saero\saero-ad-report_스킬개선_탐색_2026-12-11.md` 3절 "문제 1 — 안 1-가" · 5절 U3 줄(고른 항목 1 · 3 · 14 · 16 · 17번 "추천대로"). 지시문 `D:\saero\saero-ad-report_서술틀들이기U3_작업지시_2026-12-11.md`.
+작업 clone `D:\saero\feat-20261211-narrate-in`(`git clone -c core.autocrlf=false` · origin/main `1a5f803` 위 — 지시와 같음). Opus 5.5 · xhigh · 에이전트 0.
+운영 main 작업 폴더 쓰기 0(읽기 · `work\` 복사뿐) · 외부 쓰기 0(네이버 API 0 · 배포 PUT 0 · fetch_reports · ingest · archive · exclusions · balance · extras store · deploy 실행 0 — dry-run 도) · 공개 배포 저장소는 raw GET 읽기 3번(배포 커밋 `19f8857` · `9c5269a` · `a81f3e4` 의 index.html). U5(판단 파일 · 10번 틀)는 범위 밖 — 글은 한 글자도 바뀌지 않았다.
+코드 커밋 `87b2920`(파일 8개 · +6166 −11) · 이 절의 기록 커밋 해시는 자기 참조라 적지 않는다(재clone 대조는 채팅 보고) · push 는 브랜치 `feat-20261211-narrate-in` 만(main push 0).
+
+**착수 첫 일(14:5x KST — 운영 `work\` 를 작업 clone `work/` 로 복사만 · 26파일 운영 md5 = 사본 md5, diff 0)**: `prev.html` 122d27fc(= 12/10 배포본 `9c5269a`) · `index.html` 0aff3140(= 12/11 배포본 `a81f3e4` · live_ok 와 같음) · `compute.json` 0b84622a(= `c107`) ·
+`c105/compute.json` cbbe5e7c · `c106/compute.json` 869309d1 · `c107/compute.json` 0b84622a · `n1210.py` 4311d71d · `n1211.py` 7912c54f · `narr_lib.py` 8804edf7 ·
+`combined/` 키워드 9be22688 · 검색어 6c596ec9 · 시간대별 a1ba1a4a · 상세지역 a62da9fe(12/11 합본 — 12/10 회차 합본은 운영에서 이미 덮어써짐) · `balance.json` 851b6a42 ·
+`extra/` 변경이력 7eea4cc1 · 변경이력_기록구간 985e5ad3 · 성별 68ea1dfe · 연령대 58bdbb8d · `approved_2026-12-10_074843.txt` 0cb502b7 · `approved_2026-12-11_080447.txt` 2710fdd9 ·
+`precheck_1210.log` d08fa8c9 · `precheck_1211.log` 1a52cf21 · `precheck_ok.md5` b2ef84df · `live_ok` d9cd8236 · `propose_1210.log` 96110ebd · `propose_1211.log` 09361578(목록 · md5 = 작업 clone `work/_copy_md5.txt`).
+공개 배포 저장소(읽기): `work/pub/index_19f8857.html` f6d50e4c(12/9 배포본 — 12/10 회차의 직전 배포본) · `index_9c5269a.html` 122d27fc · `index_a81f3e4.html` 0aff3140.
+
+**바꾼 것(코드 커밋)**
+- `scripts/narrate.py`(새 · 278줄 — 머리말 포함): 운영 `work/narr_lib.py`(449줄)의 살아 있는 부분 — 입출력(read · write · jload) · 표지(body · keep_fixed · names · rep · rep_all · FIXED_KEEP) · 글(blocks · items_j · ul · trend · c · ndays · md_of) · prev_from_compute + 새 `ledger_rows(R)`(12-3 = `leads.row_html` · 플레이스 행 있으면 멈춤) · 새 `NarrateStop` 예외.
+  blocks() 의 두 갈래를 12월 n 스크립트가 덮어쓰던 글 그대로: 06 카드 · 12-2 = "조건 도달"(30회 이상인 날 2일 이상) · 04-desc = "절반 이하"(04 표 파워링크 그룹 전부 CPC × 2 ≤ 플레이스 CPC). 옛 "보류 유지" · "1/3 이하" 갈래 · 새 그룹 카드 글은 두지 않고 멈춘다.
+- `tests/test_narrate.py`(새 · 12) + `tests/fixtures/narr_1210.json` · `narr_1211.json`(각 약 60KB — R · P 는 blocks · prev_from_compute · ledger_rows 가 읽는 (구역, 키)만 · meta = 운영 n 스크립트 META 글자 그대로 · expected = 배포 커밋 index.html 의 표지 26자리 안쪽).
+  넣기 전 라벨 정규식 손 대조: `leads.label_hits`(config public_labels) 0 · 장부 줄 꼴 0 · 라벨 바로 뒤 숫자는 "등록 N개" 꼴 6곳뿐(07 ② · 11번 1번 · META) — guard 범위(`audit/ · config/ · references/ · local/ · 맨 위 *.md`) 밖이기도 함.
+- 문서: `references/code-tab.md` 3절 5행(narrate 쓰는 법 · 레이아웃 사슬 글 — 이월 3349) · 4절 ⓑ 새 행(`NarrateStop` — 출력 원문 보고 · 우회 금지 · PUT 0) · ⓑ "레이아웃 판이 바뀜" 행에 chart_check(3349) /
+  `SKILL.md` 5단계 서술 줄 + "서술 틀" 문단 · 레이아웃 게이트 문단에 chart_check(3349) · 누락 금지 "접힌 안 포함" · 9항목 뒤 summary 기계 자리 한 줄(3680) · 참고 스크립트(narrate · test_narrate) /
+  `references/report-structure.md` 04 "절반 이하" 정의 · 06 "조건 도달" 꼴(카드 · 11번 2번) · 10번 2) "변화 없음 줄도 항목 하나 · 유지로 센다" · 서술 공통 규칙 "~로 보임" 자리와 (1-1) 표기(3828) · 서술 표지 표 04-desc · 5단계 서술 교체 글 · wrap_old 안 옮김 /
+  `audit/checklist.md` 레이아웃 판 행 사슬 글(3349) · 대상 목록 narrate.py · test_narrate.py.
+- 바꾸지 않음: compute · apply · validate · compare · narrative_check · precheck · deploy · exclusions · fetch_reports · leads · place · config · 승인 문구(ⓐ 목록 · 질문 글).
+
+**임의 결정**
+1. 12-3 은 blocks 밖 `ledger_rows(R)` — blocks 는 25자리 그대로(26 = blocks 25 + 12-3). leads · place 는 그 함수를 부를 때만 import(narrate import 부작용 0). 11번 플레이스 행이 있으면 멈춤(행 배치는 틀 밖 — 운영 n 스크립트가 `place.rows_html(R) == []` assert 로 멈추던 자리).
+2. "카드 그룹 바뀜"은 그룹 추가 · 바꿔치기 둘 다 멈춤(`list(06.카드) == [promo_group]` — 12월 n 스크립트 assert 그대로). 옛 틀의 새 그룹 카드 글("등록 N일차")은 옮기지 않음.
+3. 멈춤 = `NarrateStop`(assert 대신 — `python -O` 에서도 멈춤). 옛 틀의 글 전제 assert 6개 · rep · rep_all · body 의 표지 수 assert 도 같은 예외.
+4. 옛 `assert gap >= 3`("1/3 이하" 전제)는 뺌 — 글이 "절반 이하"라 전제를 그 정의로 바꿈.
+5. 죽은 줄은 옮기지 않음: blocks 안 안 쓰던 변수(rk · ck · r3) · WD · KIND · SPANS · DELETE · span · wrap_old · short · same_direction_all · items_common · META_1005/1006 · PREV_1005 · texts_1005/1006. items_j 의 지역 변수 `names` → `names_`(모듈 함수 가림만 없앰).
+6. fixture 는 (구역, 키) 단위로 남김(값은 통째 — 경쟁사표 · 정식표 행은 공개 배포본에 이미 있는 값).
+7. 4절 ⓑ 새 행의 사람 결정 칸 = "그 갈래의 글(정해지면 narrate.py 작은 수정 + test_narrate)" — 승인 질문 · ⓐ 목록은 바꾸지 않음.
+8. 이월 3828 의 둘째 조각(SKILL.md (1-1) "12번 액션 표")은 판 J 에서 이미 사라짐 — report-structure 서술 공통 규칙에 그 사실만 적음.
+
+**리허설**(code-tab.md 9절 — 외부 쓰기 0 · 작업 clone `work/reh1211` · `work/reh1210` · 운영 `work/` 는 사본만)
+- 옛 틀 기준선(지금 재현되나): 12/11 = `9c5269a` 배포본 → `apply.py --layout`(c107 — `r2026-10-L(변환 건너뜀)` · 158,004 → 157,434자) → 운영 `n1211.py`(narr_lib) → **0aff3140 = 12/11 배포본** / 12/10 = `19f8857` 배포본 → apply(c106 — 157,514 → 158,037자) → `n1210.py` → **122d27fc = 12/10 배포본**.
+- 새 틀: 같은 apply 출력(`applied.html`)에 `n1211_u3.py` e695dbe5 · `n1210_u3.py` 68dfc6ab(narrate import · deepcopy 우회 0 · 덮어쓰기 0 · 그 폴더 narr_lib 지움 · `PYTHONPATH=scripts`) → **페이지 전체 md5 0aff3140 · 122d27fc = 두 배포본**(서술 33자리 포함 바이트 같음 · 표지 33 · 10번 4).
+- precheck(12/11 사본 + balance.json · extra/): exit 0 · validate 32 PASS · compare OK 106 / DIFF 0 · overflow 넘침 0 · narrative 표지 33 · 매회차 18 전부 교체 · 도장 0aff3140 · 122d27fc · full · 재계산 compute.json = c107 바이트 같음(장부 `[주의]` 장부 없음 — 운영과 같음).
+- n 스크립트 변환(`work/u3_tools/mk_u3.py` 167d82ef — 운영 n1210 · n1211 사본에 같은 다섯 곳): import(`copy` · `narr_lib` · `leads` · `place` · `sys.path HERE` → `import narrate as N`) · deepcopy 4줄 → `T = N.blocks(R, prev, META)` + `T.update(N.ledger_rows(R))` · 덮어쓰기 6줄(04-desc · 06 카드 · 12-2) · `d30` · `nd30` 2줄 · `place` assert · `T["12-3"]` 줄 지움(그 뒤 12-3 글 assert 는 남김).
+  줄 수: 152 → 138줄 · **코드 줄(주석 · 빈 줄 뺌) 125 → 111** · assert 46 → 45 — 숫자 목표 "145 → 110행 안팎"(코드 줄 기준) 충족. 남은 줄은 그 회차 사실 assert 와 10번 판단(U4 · U5 몫).
+
+**시험**
+- test_narrate 12 OK(회귀 2 · 입력 불변 · rep_all 왕복 · 멈춤 7 · import 1). 음성 대조 — 사본을 고쳐 돌림: 06 카드 글에 빈칸 하나 → 회귀 2 FAIL · 조건 미달 멈춤을 풂 → 회귀 2 + 멈춤 1 FAIL(되돌린 뒤 12 OK).
+- 전체 시험(커밋 전 한 번 · 15:03 ~ 15:11 KST · 작업 clone): py_compile 35/35(내장 `compile()` — 시험 스크립트의 `py_compile cfile='NUL'` 은 Windows 가 거절한 도구 탓 · 쓰기 0) · bash -n 2 · test_apply 73 OK(skip 1) · test_balance 18 · test_deploy 45 · test_exclusions 49(실제 registry a33d4bf3 그대로) · test_extras 21 · test_fetch_reports 25 · test_ingest 10 · test_leads 23 · test_narrate 12 · test_narrative_check 7 · test_place 10 · test_round_metrics 17 · test_validate_07 14 — 전부 OK.
+  test_compare_sections(리허설 12/11 작업본 + 그 compute.json): `09 콜아웃 2위 동률 시간 빼기` 하나 [MISS](지울 자리 없음 — 시험 머리말대로 "동률이 없는 작업본이면 [MISS]": 12/11 데이터의 09 2위에 동률 시간이 없음 · 판 L 회차 기록(10/26 데이터)과 같은 데이터 조건) · 나머지 경우 OK · 원본 md5 그대로.
+  mutation_test(같은 작업본 + 합본 CSV 4 + balance.json): [OK] 106 · [SKIP] 2(하루예산 카드 '최근 7일 멈춘 수' · summary 일수 — 변조 자리 없음) · [MISS] 1(compute 예산 · 멈춤 ok 아님) — 셋 다 12/11 하루예산 멈춤 칸 '확인 못 함'(변경이력 수집 실패 · 기록 구간 끝 12/9 — 위 12/11 갱신 회차 "추가 수집" 줄) 데이터 조건 · 원본 md5(html · CSV 4 · data/ 20개) 전부 같음 · 작업본 0aff3140 그대로.
+  두 시험 · 작업본 · compute 는 이번 변경이 닿지 않음(`git diff 1a5f803 -- scripts/ tests/` = narrate.py · test_narrate.py · fixture 둘, 전부 새 파일) — 같은 입력이면 main 에서도 같은 결과. overflow 360/390/430 넘침 0 · data · registry md5 전/후 5b9ac7c5 · config a584798e 그대로.
+
+**자체 검토([검토 깊이 규칙] — "다음 단계로 가도 된다" · 막음 0 · 같이 0)**
+범위 = 바뀐 것만(narrate.py · test_narrate · fixture 둘 · 문서 넷 · 리허설용 n*_u3.py).
+- 외부 쓰기: narrate.py 는 네트워크 · 키 · 수집 프로필을 열지 않음 — 쓰기는 n 스크립트가 부르는 `write()`(작업본 index.html)뿐. 자격 증명 노출 길 0.
+- 조용히 틀린 글이 배포될 길: 아는 갈래의 글 = 12월 n 스크립트 덮어쓰기와 바이트 같음(회귀 2 · 리허설 페이지 md5 2) · 갈래 조건 = 그 n 스크립트 assert 와 같은 식 → 그 밖의 상태는 `NarrateStop`(요란한 멈춤 · precheck 전 · PUT 0). 문서 손질은 승인 문구 · 외부 쓰기 스크립트 · 수집을 건드리지 않음.
+- 데이터 손실: 운영 폴더 쓰기 0 · 실제 data · registry · config md5 그대로.
+- guard: 코드 커밋 `leads.py guard --staged --message-file` PASS.
+
+**이월(한 줄씩 — 막음 아님)**
+- 고른 항목 14번 쉼표 두 곳(compare L199 · validate L470 정규식 같이) — 지시대로 U3 뒤 작은 표시 수정으로 따로.
+- U0 이 남긴 `tests/chart_check.py` argparse 설명 문자열의 옛 판 글 — 이번 문서 손질 범위(지시 5 — report-structure 낱말 규칙 · 3349 · 3680 · 3828) 밖이라 안 건드림.
+- `NarrateStop` 이 나면 그날 배포가 멈춘다(요란한 멈춤 · PUT 0) — 지금 열릴 수 있는 갈래: 파워링크 그룹 하나가 플레이스 CPC 절반을 넘는 날 · 새 그룹 카드가 생기는 날 · 승격 그룹이 바뀌는 날. 그 갈래 글은 그때 사람이 정하고 narrate.py 에 더한다(4절 ⓑ 새 행).
+- 운영 `work/narr_lib.py` 는 그대로 둠(운영 폴더 쓰기 0) — 첫 실사용 뒤로는 안 쓰임.
+- 12/1 ~ 12/9 배포 글 회귀는 넣지 않음(U3 완료 기준은 12/10 · 12/11 두 쌍 — 10회차 회귀는 U5 ①).
+
+**첫 실사용(고른 항목 17)**: 병합 뒤 첫 운영 회차 — 전날 n 스크립트를 이 절 "n 스크립트 변환" 다섯 곳대로 고쳐(import 만 바꾸고 그 회차 사실 고치기는 평소대로) 돌린 뒤, 같은 apply 출력에 옛 꼴(narr_lib + deepcopy)도 한 번 돌려 작업본 서술 표지 33자리가 바이트 같음을 보고 새 꼴로 진행(다르면 멈추고 보고 — 옛 꼴로 배포하지 않음). 그 회차 기록 "다음 회차" 줄의 서술 본보기를 새 꼴 n 스크립트로.
+
+**검증 회차가 볼 것(완료 기준 줄마다)**
+- ① 26자리 바이트 같음 — `tests/test_narrate.py` Regression.test_1210 · test_1211 · fixture expected 가 배포 커밋 원문과 같은지(공개 배포 저장소 `9c5269a` · `a81f3e4` index.html 의 표지 안쪽을 따로 뽑아 대조) · 작업 clone `work/reh1210` · `reh1211` 의 `applied.html` → `n*_u3.py` → 페이지 md5.
+- ② deepcopy 우회 없이 — narrate.py blocks 코드 읽기(입력을 바꾸지 않음 · test_input_untouched) · `n*_u3.py` 에 `copy` · 덮어쓰기 0.
+- ③ 모르는 상태에서 멈춤 — Stops(카드 그룹 추가 · 바꿔치기 · '전부 절반 이하' 깨짐 · 정확히 절반은 통과 · 조건 미달 0일 · 1일 · 플레이스 행 · 표지 불일치).
+- ④ import 부작용 0 — ImportClean(출력 0 · 빈 임시 cwd 그대로 · scripts 목록 같음 · leads · place 안 불림).
+- ⑤ 화면 변화 0 — `git diff 1a5f803` 가 narrate.py · test_narrate.py · fixture 둘 · 문서 넷(SKILL.md · code-tab.md · report-structure.md · checklist.md)뿐 · 리허설 페이지 md5 · precheck PASS.
+- 리허설 — 위 "리허설"(12/11 precheck PASS + 서술 바이트 같음 · 12/10 바이트 같음).
+
+---
+
+## 개선 U3 검증 기록(회차 1, 2026-12-11) · 브랜치 `feat-20261211-narrate-in`
+
+**판정: 다음 단계로 가면 안 된다 — 막음 1.** 고치지 않고 판정만. 대상 `c4d198c`(원격 해시 = 지시와 같음 · origin/main `1a5f803` 그대로) · 검증 clone `D:\saero-verify\feat-20261211-narrate-in-1`.
+Sonnet 5.5 · 에이전트 4(막음 반박 2 · 갈래 검토 · 문서 검토) · 하위 토큰 약 57만 · Opus 호출 0. 전문 `D:\saero-verify\saero-ad-report_검증_서술틀U3_회차1_2026-12-11.md`.
+외부 쓰기 0 · 네이버 0 · 네트워크는 clone 한 번과 ls-remote 뿐(배포본 index.html 은 작업 clone `work/pub/` 사본 — git blob sha 가 갱신 회차 기록의 e6c8f4b · 09435d2 와 같음).
+
+**막음 1 — 총비용 1위 파워링크 그룹이 바뀌는 날, 틀의 04-desc 가 운영 글 "비교 그룹 바뀜" 대신 방향어를 조용히 낸다**
+- 사실: 운영 `n1021.py` · `n1208.py` 는 그 날 04-desc 끝을 `비교 그룹 바뀜` 으로 썼다. `narrate.blocks()`(narrate.py 171 · 232행)는 두 격차 값만 비교하고 지난 1위 그룹은 보지 않는다(`prev_from_compute` 에 그룹 이름이 없음).
+  11/25 ~ 12/11 n 스크립트 15개는 모두 04 첫 파워링크 행의 그룹을 assert 하고 글을 썼다 — 방향어는 '그룹 그대로' assert 아래에서만, 바뀐 12/8 은 `비교 그룹 바뀜`.
+- 재현: 12/8 입력(R = c104 · P = c103 · META = n1208) → NarrateStop 없이 `… 격차 2.57 → 3.40배, 벌어짐`(파워링크 네 그룹의 CPC 는 지난 회차와 모두 같음).
+- 검사: compare 는 04-desc 에서 B 값만 읽는다 — 12/11 작업본 사본의 방향어를 반대로 바꿔도 precheck 6단계 PASS(도장 생성).
+- 문서: narrate.py 머리말 "04-desc 를 덮어쓰지 않는다" · report-structure.md 04 가 방향어를 `<그대로|벌어짐|줄어듦>` 셋으로 정함 → 새 흐름에서 옛 운영 글이 나올 길이 없다.
+- 언제: 가끔 — 10/21 · 12/8 두 번. 12/10 까지 데이터에서 1위 · 2위 총비용 차 2,531원. 되돌림: 다음 배포에서 덮이나 그 날 공개 리포트에는 남음. 조용(틀 · 시험 · precheck).
+- 반대 근거(뒤집지 못함): 전날 n 스크립트의 그룹 assert 가 그 날 한 번 AssertionError 를 낸다 — 그러나 스크래치의 그 회차 사실 줄이라 고쳐 쓰게 되고, 그 뒤 04-desc 를 바로잡게 하는 것은 없다(12/11 "다음 회차" 줄은 10번 항목만 가리킴). 산술로는 격차 값이 커진 것이 맞다.
+- 고칠 자리: blocks 의 04 갈래(지난 1위 그룹 비교 → 운영 글 갈래 또는 멈춤) · `prev_from_compute` · fixture P 의 `04.rows` · test_narrate 그룹 바뀜 시험 · report-structure 04-desc 정의 줄.
+
+**완료 기준**
+- ① 참 — narrate 를 쓰지 않는 추출로 두 배포본 표지 26자리 = fixture expected(바이트) · fixture R · P · meta = 운영 compute · 운영 n 스크립트 META(어긋남 0).
+- ② 참 — `n*_u3.py` 에 copy · 덮어쓰기 0 · blocks 는 입력을 바꾸지 않음.
+- ③ 참(표에 적힌 경우) — 카드 그룹 추가 · 바꿔치기 · '전부 절반 이하' 깨짐 · 조건 미달에서 멈춤 · 정확히 절반은 통과.
+- ④ 참 — test_import.
+- ⑤ 12/10 · 12/11 입력에서 참(바뀐 파일 9개 · 승인 문구 불변 · 페이지 md5 같음). 1위 그룹이 바뀐 날 입력에서는 글이 달라진다 = 막음 1.
+- 리허설 참 — 검증 clone 틀로 다시 돌린 페이지 md5 122d27fc · 0aff3140 · 12/11 precheck 6단계 PASS · compute = c107.
+- 문서: code-tab 4절 ⓑ `NarrateStop` 행은 그 글만으로 (a) 멈추고 사용자에게 보임 (b) 입력 고치기 · 덮어쓰기 금지가 읽힘.
+- 숫자 목표(확인만): 코드 줄 125 → 111 · assert 46 → 45.
+
+**이월(한 줄씩 — 막음 아님)**
+- 새 제외 검색어가 없는 회차의 07 ② · 11번 1번: 틀은 늘 `(…부터 판정) · …` 꼴이라 exclusion-ui.md 9절의 후보 없음 꼴을 META 로 못 만든다(옛 틀과 같은 식 · n1029 처럼 덮어써야 함) — SKILL.md "세션은 10번만 판단" 글에 이 예외가 없음.
+- 플레이스 이월 줄 · 빠짐이 있어도 틀은 멈추지 않고 "모두 이어감" 을 낸다 — 지금은 n 스크립트의 assert 만 막고 narrate.py 머리말 본보기에는 그 줄이 없음.
+- 11번 플레이스 행이 생기면 NarrateStop 인데 report-structure 11번 작성 기준 6) 은 "행을 다시 짠다" 그대로.
+- code-tab 4절 ⓑ 새 행이 '표지 이름 불일치'(세션 스크립트 실수)까지 '그 갈래의 글을 사람이 정함' 으로 묶음.
+- "첫 실사용" 줄의 "(import 만 바꾸고 …)" 가 "다섯 곳" 과 엇갈리고, 옛 꼴 · 새 꼴을 같은 apply 출력에 돌릴 때 사본을 따로 뜨라는 말이 없음 · 12/11 갱신 회차 "다음 회차" 줄은 아직 n1211.py + narr_lib.
+- test_narrate 에 '정확히 이틀' 경계 시험이 없음(`>= 2` → `>= 3` 변조가 살아남음 — 더 멈추는 쪽).
+
+**근거 명령**(검증 clone 루트 · 도구는 `work/v_tools/` — gitignore)
+- `git ls-remote … refs/heads/feat-20261211-narrate-in` → c4d198ced8e7… · `git diff 1a5f803..HEAD --stat` → 9 files
+- `"$PY" work/v_tools/v_expected.py` → 두 회차 바이트 다름 [] · 총 어긋남 0 / `v_astdiff.py` → narr_lib 과의 차이는 06 · 12-2 · 04-desc 갈래 · assert → need · 안 쓰는 줄
+- `"$PY" tests/test_narrate.py` → 12 OK / `v_neg.py` → 사본 변조 14개 중 13개 FAIL
+- `PYTHONPATH=<clone>/scripts "$PY" work/n121*_u3.py`(작업 clone `work/reh121*` 사본) → md5 · `bash scripts/precheck.sh work/v_reh1211/work/index.html …combined …prev.html` → 6단계 PASS
+- `"$PY" work/v_tools/v_switch.py` → 그룹 바뀜 c55→c56 · c103→c104 · 12/8 입력의 04-desc `벌어짐` / 방향어 변조 사본 `work/v_flip` precheck → PASS
+
+---
+
+## 개선 U3 수정 기록(회차 1, 2026-12-11) · 브랜치 `feat-20261211-narrate-in`
+
+**사용자 답 원문**: "1번으로 수정"(1번 = 운영 글 그대로 갈래 추가) — 수정 지시문 `D:\saero\saero-ad-report_서술틀들이기U3_수정지시_회차1_2026-12-11.md`. 대상 `6ab9165`(HEAD = origin 확인 뒤 착수) · Opus 5.5 · xhigh(울트라 끔) · 에이전트 0 · 하위 토큰 0.
+운영 main 작업 폴더 쓰기 0(읽기 · `work\c103` · `c104` · `n1208.py` 를 작업 clone `work/` 로 복사만 — md5 d50d3c00 · db836bc8 · c5db36de, 운영 = 사본) · 외부 쓰기 0(네이버 0 · PUT 0 · 수집 · ingest · deploy 실행 0) ·
+공개 배포 저장소 raw GET 읽기 1번(`0e37a78` index.html → `work/pub/index_0e37a78.html` md5 4021532a · blob c6e1d07 = 12/8 갱신 회차 기록과 같음).
+코드 커밋 `6432a5f`(파일 6개 · +3021 −10) · 이 절의 기록 커밋 해시는 자기 참조라 적지 않는다(재clone 대조는 채팅 보고) · push 는 브랜치 `feat-20261211-narrate-in` 만(main push 0).
+
+**바꾼 것(막음 1)**
+- `scripts/narrate.py`: `prev_from_compute` 에 `"파워링크1위": P["04"]["rows"][1]["그룹"]` · blocks 04 갈래 — `prev["파워링크1위"] == pwr["그룹"]`(운영 n 스크립트 assert 꼴)이면 방향어 그대로|벌어짐|줄어듦(지금 그대로), 다르면 `비교 그룹 바뀜` →
+  04-desc `파워링크 CPC가 플레이스의 절반 이하 — {md}까지 격차 A → B배, 비교 그룹 바뀜`(운영 `n1208.py:85` · `n1021.py:70` 글과 바이트 같음 · 멈추지 않음). '전부 절반 이하' need 는 그대로(깨지면 멈춤) · 머리말 04-desc 줄에 갈래 한 구.
+- fixture: `narr_1210.json` · `narr_1211.json` 의 P 에 `04.rows`(운영 compute 사본 c105 · c106 그대로 — `work/u3_tools/mk_fixture.py` 로 다시 만들어 diff = P `04.rows` 추가뿐) ·
+  새 `narr_1208.json`(R = c104 · P = c103 · meta = 운영 n1208 META · expected = `0e37a78` 배포본 표지 26자리 — 같은 도구 · 26자리 전부 틀 출력과 같음).
+- `tests/test_narrate.py` 12 → 15: `test_1208_group_changed`(12/8 실제 입력 → 26자리 배포본과 바이트 같음 · 04-desc `… 2.57 → 3.40배, 비교 그룹 바뀜`) · `test_group_changed_synthetic`(12/11 입력에서 지난 회차 1위 그룹 이름만 바꿈 → 04-desc 만 `비교 그룹 바뀜`, 25자리 그대로) ·
+  `Stops.test_half_rule_broken_group_changed`(그룹 바뀐 날 절반을 넘으면 NarrateStop) · 회귀 check 에 끝말 대조(12/10 `그대로` · 12/11 `줄어듦`).
+- `references/report-structure.md` 04-desc 정의 줄: 방향어 자리 `<그대로|벌어짐|줄어듦|비교 그룹 바뀜>` + 1위 그룹이 지난 회차 `04.rows[1]` 과 다른 날의 꼴 한 줄. code-tab 4절 ⓑ 는 안 건드림(멈춤 갈래 아님).
+
+**시험**
+- test_narrate 15 OK · test_apply 73 OK(skip 1). 12/8 기대 글은 narrate 를 쓰지 않는 문자열 추출로도 배포본 26자리와 어긋남 0.
+- 음성 대조: 갈래 조건을 `if True` 로 지운 사본(스크래치 — 끝나고 지움) → `test_1208_group_changed` · `test_group_changed_synthetic` 2 FAIL(나머지 13 OK).
+
+**리허설**(작업 clone `work/reh1210` · `reh1211` — 같은 apply 출력 `applied.html` 에서 다시)
+- `n1210_u3.py` 68dfc6ab → **122d27fc** · `n1211_u3.py` e695dbe5 → **0aff3140**(두 배포본 그대로 · 표지 33 · 10번 4).
+- 12/11 precheck(15:45 KST · `work/reh1211/precheck_r1.log`): exit 0 · validate 32 PASS · compare OK 106 / DIFF 0 · 넘침 0 · narrative 표지 33 · 매회차 18 전부 교체 · 도장 0aff3140 · 122d27fc · full · 재계산 compute = c107 0b84622a.
+
+**자체 검토([검토 깊이 규칙] — "다음 단계로 가도 된다" · 막음 0)**
+- 막음 1 닫힘: 1위 그룹이 바뀐 날 틀이 방향어를 내던 길 → 운영 글 그대로(12/8 실제 입력 26자리 바이트 같음 · 음성 대조로 갈래 조건이 시험에 묶임). 그룹이 같은 날 글 불변(12/10 · 12/11 회귀 · 리허설 md5).
+- 완료 기준 ① 참(회귀 3쌍) · ② 참(입력 안 바꿈 · test_input_untouched) · ③ 참(Stops 8 — 그룹 바뀐 날 절반 깨짐 포함) · ④ 참(test_import) · ⑤ 참(compute · apply · compare · 승인 문구 불변 · 리허설 md5) · 리허설 참.
+- `prev_from_compute` 가 `04.rows[1]` 을 읽게 됨 — compute.json 에 늘 있는 키(c103 ~ c107 확인) · 없으면 KeyError/IndexError 로 요란한 멈춤(precheck 전 · PUT 0).
+- guard: 코드 커밋 `leads.py guard --staged --message-file` PASS.
+
+**이월(한 줄씩 — 막음 아님)**
+- `SKILL.md` 참고 스크립트 줄의 fixture 목록이 `narr_1210` · `narr_1211` 둘뿐(narr_1208 빠짐) · report-structure 서술 표지 표 04-desc 본보기는 `그대로` 하나 — 이번 지시 4(정의 줄) 밖이라 안 건드림.
+
+**재검증이 볼 것**
+- 막음 1: `git diff 6ab9165 -- scripts/narrate.py`(prev_from_compute 키 하나 · 04 갈래 if/else · 머리말 한 구) · 12/8 입력(R c104 · P c103 · n1208 META) → 04-desc = `0e37a78` 배포본(공개 배포 저장소 index.html 표지 안쪽 — 따로 추출)과 바이트 같음 ·
+  `"$PY" tests/test_narrate.py` 15 OK · 갈래 조건 지운 사본 → 2 FAIL.
+- fixture: 1210 · 1211 diff 가 P `04.rows` 추가뿐이고 그 값 = 운영 c105 · c106 의 04.rows · narr_1208 의 R · P · meta = 운영 c104 · c103 · n1208.py META.
+- 리허설: `work/reh121*` applied.html → `PYTHONPATH=<clone>/scripts n*_u3.py` → 122d27fc · 0aff3140 · 12/11 precheck 6단계 PASS.
+- 문서: report-structure.md 04-desc 정의 줄(둘째 줄 더함) · code-tab 4절 ⓑ 불변 · 검증 기록 이월 6줄 불변.
+
+---
+
+## 개선 U3 재검증 기록(수정 회차 1, 2026-12-11) · 브랜치 `feat-20261211-narrate-in`
+
+**판정: 다음 단계로 가도 된다 — 막음 0(검증 회차 1 의 막음 1 닫힘).** 고치지 않고 판정만. 대상 `2898d18`(코드 `6432a5f` · 바탕 `6ab9165` · 원격 해시 = 지시와 같음 · origin/main `1a5f803` 그대로) · 검증 clone `D:\saero-verify\feat-20261211-narrate-in-1`.
+Sonnet 5.5 · 에이전트 0(막음 후보가 없어 반박도 없음) · 하위 토큰 0 · Opus 호출 0. 전문 `D:\saero-verify\saero-ad-report_재검증_서술틀U3_회차1_2026-12-11.md`.
+외부 쓰기 0 · 네이버 0 · 네트워크는 git fetch 와 ls-remote 뿐(배포본 index.html 은 작업 clone `work/pub/` 사본).
+
+**막음 1 닫힘**
+- 12/8 실제 입력: narrate 를 쓰지 않는 추출로 `0e37a78` 배포본(blob c6e1d07 = 12/8 갱신 회차 기록) 표지 26자리 = fixture expected(바이트) · fixture R · P · meta = 운영 c104 · c103 · n1208 META(어긋남 0) · 04-desc `… 격차 2.57 → 3.40배, 비교 그룹 바뀜`.
+- 10/21 꼴: 운영 `n1021.py` 의 04-desc 식을 c55 · c56 값으로 평가한 글 = 같은 값의 틀 출력(바이트 — `… 3.50 → 2.54배, 비교 그룹 바뀜`).
+- 그룹이 같은 날: 12/10 `그대로` · 12/11 `줄어듦` = 배포본 그대로.
+- 갈래 조건: `prev["파워링크1위"]`(= `P["04"]["rows"][1]["그룹"]`) == `R["04"]["rows"][1]["그룹"]` = 운영 assert 식. compute 의 `04.rows` 는 플레이스 한 행 + 파워링크 총비용 내림차순이고 격차는 rows[0] ÷ rows[1] — 비교 대상이 바뀌는 날이 곧 이 갈래다.
+- 새 키를 읽는 곳은 04 갈래 한 줄(나머지 25자리 불변). 음성 대조(사본): 갈래 조건 지움 → 그룹 바뀜 시험 2 FAIL · 늘 '바뀜' 또는 지난 값을 플레이스 행에서 읽기 → 12/10 · 12/11 FAIL · 조건 뒤집기 또는 2위 행 읽기 → 4 FAIL.
+
+**완료 기준** — ① 참(회귀 3쌍 · 위 따로 대조) · ② 참(`n*_u3.py` 에 copy · 세 자리 덮어쓰기 0 · test_input_untouched) · ③ 참(Stops — 그룹 바뀐 날 절반 깨짐 포함) · ④ 참(test_import) · ⑤ 참(compute · compare · apply · validate · deploy · code-tab · SKILL.md 변경 0 · 두 페이지 md5 같음) ·
+리허설 참(검증 clone 틀로 다시 돌린 페이지 md5 122d27fc · 0aff3140 · 12/11 precheck 6단계 PASS · compute = c107 0b84622a).
+
+**수정 diff** — 7파일: narrate.py(키 하나 · 04 if/else · 주석 · 머리말 한 구) · test_narrate · fixture 셋(1210 · 1211 은 P `04.rows` 추가뿐) · report-structure 04-desc 정의 줄 · last-audit(42줄 더함 · 지움 0). code-tab 4절 ⓑ · 승인 문구 불변.
+
+**막음** 0 · **이월** 새로 0(검증 회차 1 · 수정 기록의 이월은 다시 올리지 않음).
+
+**근거 명령**(검증 clone 루트 · 도구는 `work/v2_tools/` — gitignore)
+- `git ls-remote … refs/heads/feat-20261211-narrate-in` → 2898d18d3c6a… · `git diff 6ab9165..2898d18 --stat` → 7 files
+- `"$PY" tests/test_narrate.py` → 15 OK
+- `"$PY" work/v2_tools/v2_check.py` → 따로 대조 총 어긋남 0 · n1021 · n1208 식 대조 같음 True / `v2_neg.py` → 변조 없는 사본 15 OK · 변조 5개 모두 FAIL
+- `PYTHONPATH=<clone>/scripts "$PY" work/n121*_u3.py`(작업 clone `work/reh121*` 사본 = `work/v2_reh121*`) → md5 · `bash scripts/precheck.sh work/v2_reh1211/work/index.html …combined …prev.html` → exit 0
+
+---
+
 ## 개선 U6 구현 기록(회차 지표 도구, 2026-12-11) · 브랜치 `feat-20261211-metrics`
 
 작은 작업(Opus 5.5 · xhigh · 울트라 끔) · 작업 clone `D:\saero\feat-20261211-metrics`(origin/main `64d7fc1` 위 · `core.autocrlf=false`) · 지시문 `D:\saero\saero-ad-report_지표도구U6_작업지시_2026-12-11.md`.

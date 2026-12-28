@@ -278,8 +278,10 @@ compute 는 config `content_watch.since`(2026-09-06) 이후 날에 콘텐츠 지
 "$PY" scripts/balance.py --key-file ~/naver-api.keys.json                              # 광고비 잔액(비즈머니) GET 1회 + 하루예산(캠페인 1 · 캠페인마다 그룹 1 — 판 L) GET(읽기 — 10/27 기준 합 4회) → work/balance.json — 실패해도 exit 0(그 카드만 "확인 못 함")
 "$PY" scripts/compute.py work/combined --competitors-html work/prev.html --balance work/balance.json --leads "$("$PY" scripts/leads.py path)" --place "$("$PY" scripts/place.py path)" --extra work/extra -o work/compute.json   # 잔액 카드 값("잔액")·성과장부·플레이스전후·성별연령·변경기록까지 — 잔액 기록이 없거나 지난 회차 것이면 [FAIL] exit 1
 "$PY" scripts/apply.py --layout --html work/index.html --compute work/compute.json   # 기계 자리(KPI·잔액 카드·하루예산 카드·표·목록·차트·masthead·og·접기 summary·04·05 추가 블록) + 레이아웃 판 — 앵커가 하나가 아니면 [FAIL] exit 1, 작업본 그대로
-"$PY" work/n<날짜>.py                                                                  # 서술 — 저장소 밖 스크래치, 표지마다 rep('<자리>', 새 문장)
+"$PY" work/n<날짜>.py                                                                  # 서술 — 저장소 밖 스크래치, import narrate as N(틀 scripts/narrate.py) → N.blocks · N.ledger_rows · 10번 → N.rep_all
 ```
+**서술 틀(2026-12-11 개선 U3)**: n<날짜>.py 는 `scripts/narrate.py` 를 `import narrate as N` 로 쓴다(옛 `work/narr_lib.py` 대신 — 쓰는 법은 narrate.py 머리말, `references/code-tab.md` 3절 5행).
+틀이 25자리(+ 12-3 장부 행)를 쓰고 세션은 10번(`11-list` · `11-verdict`)만 판단한다. 틀이 모르는 상태면 `NarrateStop`(글 0) — 입력을 고쳐 속이거나 덮어쓰지 않는다(code-tab.md 4절).
 **광고비 잔액 카드(판 F)**: `balance.py` 는 네이버 검색광고 API `GET /billing/bizmoney` 를 한 번 읽어(서명·키는 exclusions.py 의 NaverApi·load_keys 그대로 — 키 파일은 경로만)
 `work/balance.json` 에 원 단위 버림 값과 읽은 시각(KST)을 쓴다. 시작하자마자 옛 기록을 지우고, 조회가 실패하면(키 파일·네트워크·401/403·5xx·응답 꼴 다름) 실패 기록을 쓰고 exit 0 —
 카드는 `확인 못 함` · `M/D(요일) HH:MM 조회 실패`(옛 값을 새 시각으로 보이지 않는다, 회차는 멈추지 않는다 — 사용자 결정 2026-10-09). 성공이면 카드 값 `217,817원` · 보조 줄
@@ -367,7 +369,7 @@ compute.json은 작업본 옆(`work/compute.json`)에 쓴다(판 F — 작업본
 
 **레이아웃 판 게이트(2026-10-06 회차 2)**: 실제 push 는 `--file`·`--base` 의 `<meta name="report-layout">` 가 다르면(한쪽 없음 포함) `--layout-change` 없이
 `[FAIL] 레이아웃 판이 바뀜 — PUT 안 함` exit 1(네트워크 전 — GET·PUT 0), `--dry-run` 은 `[주의] 레이아웃 판이 바뀜 — 실제 push 에는 --layout-change`. 같으면 아무 문구 없이 지나간다
-(데이터 회차엔 안 걸림 — 위 자동 배포 결정과 충돌 0). `--layout-change` 는 **레이아웃 판 첫 적용 회차에 사용자가 작업본(과 전후 비교 페이지)을 보고 "배포"라고 답했을 때만** 붙인다
+(데이터 회차엔 안 걸림 — 위 자동 배포 결정과 충돌 0). `--layout-change` 는 **레이아웃 판 첫 적용 회차에 사용자가 작업본(과 전후 비교 페이지 — 그 판의 `tests/chart_check.py` 결과, `references/code-tab.md` 4절)을 보고 "배포"라고 답했을 때만** 붙인다
 (첫 적용은 "보류로 시작 — 6단계 도장까지만" → 사용자 확인 → "배포" → `push … --layout-change` → `verify --ref`). 데이터 회차에서 이 FAIL 이 나면(병합 뒤 첫 적용 전에
 데이터 회차가 먼저 돈 경우) PUT 0 으로 멈추고 사용자에게 묻는다 — 세션이 스스로 `--layout-change` 를 붙이지 않는다.
 
@@ -561,6 +563,7 @@ OFF 그룹이 생기면 조용히 깨지는데, 깨져도 숫자가 그럴듯해
 - 07번: 클릭 1건 이상인 검색어는 정식 표(클릭 2건 이상) 또는 클릭 1건 컴팩트 목록
   중 **반드시 어딘가에** 포함. "TOP N"으로 자르지 말 것
 - 08번: TOP 10 표 밖에 클릭이 있는 지역은 컴팩트 목록으로 전부 표시
+- 접힌 안 포함: 접기(`details.fold` — 03 일별 표 나머지 날짜 · 07 정식표 11위 아래 등) 안의 행도 "포함"으로 센다 — 접기는 숨김이지 삭제가 아니다(행·숫자 삭제 0 · 정본은 `references/report-structure.md` "레이아웃 판")
 
 **서술 검증**
 - 숫자만 바꾸고 끝내지 말고, 문장이 **여전히 사실인지** 매번 재확인한다.
@@ -596,6 +599,8 @@ OFF 그룹이 생기면 조용히 깨지는데, 깨져도 숫자가 그럴듯해
 7. 01번 인사이트 박스 (① 표 · ② 순위 5칸과 각주(`M/D까지 누적 가중평균은 A → B위(작을수록 상단)` 한 줄 — 판 J) · ③ 해석 — 박스 머리글 줄은 두지 않는다, 2026-10-06)
 8. 08·09번의 "KPI와 N회 차이" 각주
 9. 04번 "예산 비중" 컬럼 (총비용 ÷ 전체 광고비, 합이 100%인지 검산)
+
+(9항목 밖 — 손으로 쓰지 않는 자리) 접기 머리(summary)의 개수·날짜는 apply 의 기계 자리다(위 5단계 "접기 머리" 문단 — 매 회차 compute.json 으로). 접힌 안의 행도 위 항목과 같이 바뀐다(누락 금지 "접힌 안 포함").
 
 ## 배포 전 검산
 
@@ -729,6 +734,7 @@ narrative_check.py 가 본다(매회차 표지 — 사실 여부는 여전히 �
 - `scripts/reportlib.py` — 읽기·제외그룹 필터·일수·섹션 자르기 공통 헬퍼(값 계산은 두지 않는다) · 다음 액션 구역을 주석 이름으로 찾기(`action_section` — 판 I, 없거나 둘이면 SectionError).
 - `scripts/archive.py`(1단계 store/combine) · `scripts/ingest.sh`(1단계 한 번에 — main에서만, 시작 검사(HEAD = origin/main·data/ = HEAD·추적 안 된 파일 0·data/ 줄바꿈 = 커밋) 뒤 store, push 뒤·변경 없음 둘 다 origin/main = HEAD 확인) ·
   `scripts/balance.py`(5단계 첫 명령 — 광고비 잔액 GET 1회 + 판 L 하루예산 GET(캠페인 1 · 캠페인마다 그룹 1 — 읽기만) → work/balance.json, 판 F·L) · `scripts/compute.py`(5단계 값 — `--balance` 면 잔액 카드 값 · 판 L "예산"(`--extra` 원장 사본 SYSTEM 줄) · `--extra` 면 판 G "성별연령"·"변경기록" · 판 I 콘텐츠 지면 재발 감시 `[주의]`) · `scripts/apply.py`(5단계 기계 자리 교체 — 2026-10-06 저장소화, 멱등·앵커 하나 아니면 FAIL · `--layout` 레이아웃 판 변환·summary) ·
+  `scripts/narrate.py`(5단계 서술 틀 — 2026-12-11 개선 U3, n<날짜>.py 가 `import narrate as N` · 25자리 + 12-3 · 모르는 상태면 `NarrateStop` · import 부작용 0) · `tests/test_narrate.py`(+ `tests/fixtures/narr_1210.json`·`narr_1211.json` — 운영 12/10 · 12/11 입력 → 배포본 26자리 바이트 같음 · 멈춤(카드 그룹 · 절반 이하 · 조건 미달 · 플레이스 행) · import 부작용 0) ·
   `scripts/validate.py`(6단계 독립 검산) · `scripts/compare.py`(6단계 차이 0) · `scripts/narrative_check.py`(6단계 서술 미교체) · `scripts/precheck.sh`(6단계 한 번에) ·
   `scripts/deploy.py`(4·7단계 fetch/push/verify, `--dry-run`·`--base`·verify `--ref <커밋>`·push `--layout-change`(레이아웃 판 게이트) — GET 무인증 먼저, PUT은 이 PC git 자격 증명, dry-run은 쓰기 권한까지).
 - `tests/mutation_test.py`(validate·archive 검사 생존 — 레이아웃 판 변조·0건 가드·config 실험 포함 · 2026-10-12 판 G 추가 카드·표 변조 4·0건 가드 2, index.html 옆 extra/ 를 `--extra` 로 ·
