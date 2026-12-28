@@ -126,8 +126,8 @@ LeeKwanBeom/saero-pilates-report ← 배포본. index.html·service-worker.js·�
 git clone https://github.com/LeeKwanBeom/saero-ad-report-skill
 대상: SKILL.md(정본) / README.md / references/report-structure.md / references/css-and-layout.md /
 references/code-tab.md(Code 탭 실행 규약) / references/report-fetch.md / references/exclusion-ui.md /
-scripts/reportlib.py · archive.py · compute.py · apply.py · validate.py · compare.py · narrative_check.py · deploy.py · ingest.sh · precheck.sh · fetch_reports.py · exclusions.py · balance.py · leads.py · place.py · extras.py · round_metrics.py · narrate.py /
-tests/mutation_test.py · overflow_check.py · chart_check.py · test_fetch_reports.py · test_exclusions.py · test_ingest.py · test_deploy.py · test_apply.py · test_narrative_check.py · test_validate_07.py · test_compare_sections.py · test_balance.py · test_leads.py · test_place.py · section_compare.py · test_extras.py · xlsxfix.py · test_round_metrics.py · test_narrate.py · fixtures/ /
+scripts/reportlib.py · archive.py · compute.py · apply.py · validate.py · compare.py · narrative_check.py · deploy.py · ingest.sh · precheck.sh · fetch_reports.py · exclusions.py · balance.py · leads.py · place.py · extras.py · round_metrics.py · narrate.py · digest.py /
+tests/mutation_test.py · overflow_check.py · chart_check.py · test_fetch_reports.py · test_exclusions.py · test_ingest.py · test_deploy.py · test_apply.py · test_narrative_check.py · test_validate_07.py · test_compare_sections.py · test_balance.py · test_leads.py · test_place.py · section_compare.py · test_extras.py · xlsxfix.py · test_round_metrics.py · test_narrate.py · test_digest.py · fixtures/ /
 config/report-config.json(스크립트가 읽는 설정, 없으면 즉시 종료) / data/YYYY-MM/ 4종씩 / .gitignore / .gitattributes /
 local/(진입 스킬·로컬 CLAUDE.md·질문 다듬기 스킬 정본 사본) / audit/exclusions.csv(registry) / audit/place-checklist.csv(플레이스 체크리스트 — 첫 실사용 뒤) / audit/last-audit.md / audit/checklist.md(이 파일)
 실제 ls 결과가 이 목록과 다르면 그것부터 알려줄 것.

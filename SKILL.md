@@ -481,6 +481,7 @@ propose 창 lo~hi · 등록 미룸(사용자): 아니오/예(미룬 이름 n —
 | 리포트 화면 | 07번 경쟁사표 각주 ① 한 곳(판 J 2026-10-23 — 10번 `(참고)`·11번 note 사본은 뺌, 사용자 결정 "추천대로" 14·15 · 기본값 40) | 그 회차 판정 한 줄 |
 
 제외로 판정한 후보도 반드시 이력 표에 남긴다. 그래야 다시 후보로 올라오지 않는다.
+보류한 이름이 다시 나왔는지는 `scripts/digest.py`(읽기 전용) "이미 본 이름이 다시 나옴" 맨 위에서 본다 — 이 표와 이름을 맞추므로 후보 칸에는 검색어를 보고서에 나온 글자 그대로, 보류면 판정 칸을 "보류"로 시작해 적는다.
 이 문서에는 경쟁사 이름 목록이 없으므로 여기서 갱신할 곳은 없다 — 예전엔 이
 문서에도 목록이 있어 승인 뒤 갱신이 빠졌고(노원M필라테스, 2026-09-06), 그래서 뺐다.
 `config`와 `audit` 갱신은 리포트 배포와 **같은 회차에** 한다. 한쪽만 하면 어긋난다.
@@ -735,6 +736,7 @@ narrative_check.py 가 본다(매회차 표지 — 사실 여부는 여전히 �
 - `scripts/archive.py`(1단계 store/combine) · `scripts/ingest.sh`(1단계 한 번에 — main에서만, 시작 검사(HEAD = origin/main·data/ = HEAD·추적 안 된 파일 0·data/ 줄바꿈 = 커밋) 뒤 store, push 뒤·변경 없음 둘 다 origin/main = HEAD 확인) ·
   `scripts/balance.py`(5단계 첫 명령 — 광고비 잔액 GET 1회 + 판 L 하루예산 GET(캠페인 1 · 캠페인마다 그룹 1 — 읽기만) → work/balance.json, 판 F·L) · `scripts/compute.py`(5단계 값 — `--balance` 면 잔액 카드 값 · 판 L "예산"(`--extra` 원장 사본 SYSTEM 줄) · `--extra` 면 판 G "성별연령"·"변경기록" · 판 I 콘텐츠 지면 재발 감시 `[주의]`) · `scripts/apply.py`(5단계 기계 자리 교체 — 2026-10-06 저장소화, 멱등·앵커 하나 아니면 FAIL · `--layout` 레이아웃 판 변환·summary) ·
   `scripts/narrate.py`(5단계 서술 틀 — 2026-12-11 개선 U3, n<날짜>.py 가 `import narrate as N` · 25자리 + 12-3 · 모르는 상태면 `NarrateStop` · import 부작용 0) · `tests/test_narrate.py`(+ `tests/fixtures/narr_1210.json`·`narr_1211.json` — 운영 12/10 · 12/11 입력 → 배포본 26자리 바이트 같음 · 멈춤(카드 그룹 · 절반 이하 · 조건 미달 · 플레이스 행) · import 부작용 0) ·
+  `scripts/digest.py`(3단계 조회 — 2026-12-28 개선 U4, 읽기 전용: 지난 회차 → 이번 회차 값 · 이미 본 이름이 다시 나옴(보류 이름 맨 위) · 창은 두 compute 의 masthead 에서) · `tests/test_digest.py`(창 하루 · 이틀치 · 달 · 해 넘김 · 다시 나옴 고르기 · 이름 딱 맞음/일부 맞음 · 최근 판정 줄 · 끝 줄 합 · 쓰기 0 · 네트워크 0 · 한 줄 멈춤) ·
   `scripts/validate.py`(6단계 독립 검산) · `scripts/compare.py`(6단계 차이 0) · `scripts/narrative_check.py`(6단계 서술 미교체) · `scripts/precheck.sh`(6단계 한 번에) ·
   `scripts/deploy.py`(4·7단계 fetch/push/verify, `--dry-run`·`--base`·verify `--ref <커밋>`·push `--layout-change`(레이아웃 판 게이트) — GET 무인증 먼저, PUT은 이 PC git 자격 증명, dry-run은 쓰기 권한까지).
 - `tests/mutation_test.py`(validate·archive 검사 생존 — 레이아웃 판 변조·0건 가드·config 실험 포함 · 2026-10-12 판 G 추가 카드·표 변조 4·0건 가드 2, index.html 옆 extra/ 를 `--extra` 로 ·
